@@ -2,6 +2,8 @@
 
 
 
+
+
 <!DOCTYPE html>
 <!-- saved from url=(0046)file:///Users/dongja94/Downloads/index_62.html -->
 <html lang="ko"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
@@ -99,7 +101,20 @@ header{position:sticky;top:0;z-index:30;background:rgba(244,245,247,.92);
 .schedule-summary.dense .summary-list{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));column-gap:12px}
 .schedule-summary.dense .summary-name{font-size:11px}
 .schedule-summary.dense .summary-count{font-size:11px}
-@media(min-width:980px){.schedule-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);align-items:start}.schedule-summary{width:100%;max-width:360px}}
+.schedule-layout{display:flex;flex-direction:column;gap:12px}
+.schedule-layout .schedule-summary{order:-1}
+.schedule-summary .summary-inline{font-size:12.5px;line-height:1.95}
+.schedule-summary .summary-lead{font-weight:800;margin-right:8px;white-space:nowrap}
+.schedule-summary .summary-lead em{font-style:normal;color:var(--sub);font-weight:700;font-size:11px;margin-left:2px}
+.schedule-summary .summary-items{color:var(--ink)}
+.schedule-summary .si{white-space:nowrap}
+.schedule-summary .si b{font-weight:800;color:var(--brand);margin-left:2px;font-variant-numeric:tabular-nums}
+.schedule-summary .sidot{color:#c4cad2;margin:0 4px}
+.schedule-summary .si-bad{color:#c75a00;font-weight:800}
+.schedule-summary .si-warn{color:#9a5800;font-weight:700}
+.schedule-summary.dense .summary-inline{font-size:11.5px;line-height:1.85}
+body.admin.sched .wrap{max-width:none;padding-left:20px;padding-right:20px}
+body.admin.sched .hdr{max-width:none}
 .pubbanner{margin:0 0 12px;padding:9px 13px;border-radius:10px;font-size:12.5px;font-weight:700;
   background:#fff4e5;color:#9a5b00;border:1px solid #ffd9a0}
 .laundrybar{margin:0 0 10px;display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}
@@ -149,14 +164,17 @@ header{position:sticky;top:0;z-index:30;background:rgba(244,245,247,.92);
 .calscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .calinner{min-width:100%}
 .calhead{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px}
-.calhead div{text-align:center;font-size:12px;font-weight:700;color:var(--sub);padding:4px 0}
-.calhead div:first-child{color:var(--hong)}
+.calhead div{text-align:center;font-size:15px;font-weight:800;color:#5a6472;padding:7px 0;background:#eef1f6;border-radius:8px;letter-spacing:1px}
+.calhead div:first-child{color:var(--hong);background:#fdeaea}
+.calhead div:last-child{color:var(--brand);background:#e8edff}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .cell{background:var(--card);border:1px solid var(--line);border-radius:11px;min-height:96px;
   padding:6px;display:flex;flex-direction:column;gap:4px;overflow:hidden}
 .cell.empty{background:transparent;border:none}
 .cell .dnum{font-size:12.5px;font-weight:700;color:var(--sub)}
 .cell.sun .dnum{color:var(--hong)}
+.cell .dhead{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.cell .dttl{font-weight:800;color:var(--brand);font-size:11px;line-height:1.15;word-break:keep-all}
 .cell.today{border-color:var(--brand);box-shadow:0 0 0 2px var(--soft)}
 .mass{border-radius:8px;padding:4px 6px;font-size:11px;background:#fafbfc;border:1px solid #eef0f3;line-height:1.3}
 .mass .mt{display:flex;align-items:center;gap:4px;font-weight:700;font-size:11px;flex-wrap:wrap}
@@ -205,6 +223,12 @@ header{position:sticky;top:0;z-index:30;background:rgba(244,245,247,.92);
 .role .lbl{color:var(--sub);font-weight:700;margin-right:4px}
 .role .nm{font-weight:600}
 .role.empty{border-style:dashed;color:var(--sub)}
+.selhint{font-size:12.5px;color:var(--sub);margin:2px 0 9px}
+.selrole{cursor:pointer;font-size:12.5px;font-weight:600;line-height:1.2}
+.selrole:active{transform:scale(.96)}
+.selrole.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.selrole.on .lbl{color:rgba(255,255,255,.85)}
+.btnfull:disabled{opacity:.45;cursor:not-allowed}
 .editbtn{font-size:11px;color:var(--brand);font-weight:700;padding:2px 8px;border:1px solid #cdd6ff;
   border-radius:7px;background:var(--soft)}
 .addmass{margin-top:4px;width:100%;font-size:11px;font-weight:700;color:var(--brand);
@@ -242,10 +266,15 @@ header{position:sticky;top:0;z-index:30;background:rgba(244,245,247,.92);
 .bnav{position:fixed;bottom:0;left:0;right:0;z-index:40;background:rgba(255,255,255,.94);
   backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;
   padding:6px 4px env(safe-area-inset-bottom)}
-.bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;
+.bnav button{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;
   font-size:10.5px;font-weight:600;color:var(--sub)}
 .bnav button .ic{font-size:19px}
 .bnav button.on{color:var(--brand)}
+.navnew{position:absolute;top:1px;left:50%;transform:translateX(4px);background:var(--hong);color:#fff;
+  font-size:9px;font-weight:800;letter-spacing:.4px;line-height:1;padding:2px 5px 3px;border-radius:999px;
+  box-shadow:0 1px 3px rgba(210,59,59,.4);display:none;animation:newpop 1.4s ease-in-out infinite}
+.navnew.show{display:block}
+@keyframes newpop{0%,100%{transform:translateX(4px) scale(1)}50%{transform:translateX(4px) scale(1.12)}}
 .bnav .admin-only{display:none}
 body.admin .bnav .admin-only{display:flex}
 
@@ -472,16 +501,21 @@ th{background:#fbfcfd;font-weight:700;color:var(--sub);position:sticky;top:0}
   #view-schedule{break-inside:avoid}
 }
 /* PDF 캡처(공지문)용: 칸이 넓어진 만큼 셀 안 글자도 키워 가독성 확보. 화면 UI에는 영향 없음(pdfcap은 PDF 캡처 때만 부여) */
-.pdfcap .cell{padding:8px 9px}
+.pdfcap .calhead{margin-bottom:5px}
+.pdfcap .calhead div{font-size:21px;font-weight:800;padding:9px 0}
+.pdfcap .cell{padding:5px 7px;border-radius:8px}
 .pdfcap .cell .dnum{font-size:19px;font-weight:800}
-.pdfcap .mass{margin-top:4px}
-.pdfcap .mass .mt{font-size:17px;gap:6px}
-.pdfcap .mass .mttl{font-size:16px;margin-bottom:2px}
-.pdfcap .mass .time{font-size:17px}
-.pdfcap .clbl{width:21px;height:21px;font-size:13px}
-.pdfcap .mass .who{font-size:16px;margin-top:3px;line-height:1.45}
-.pdfcap .mass .who.grid{column-gap:10px}
-.pdfcap .mass .who.grid .rolep{font-size:14px;margin-right:3px}
+.pdfcap .cell .dhead{gap:8px}
+.pdfcap .cell .dttl{font-size:16px;line-height:1.15}
+.pdfcap .mass{margin-top:5px;padding:0;background:none;border:none;line-height:1.15}
+.pdfcap .mass .mt{font-size:16px;gap:5px;margin-bottom:1px}
+.pdfcap .mass .mttl{font-size:15px;margin-bottom:1px;line-height:1.15}
+.pdfcap .mass .time{font-size:16px}
+.pdfcap .clbl{width:20px;height:20px;font-size:12px}
+.pdfcap .mass .who{font-size:24px;margin-top:1px;line-height:1.2}
+.pdfcap .mass .who.grid{column-gap:12px;row-gap:0}
+.pdfcap .mass .who.grid span{color:#111;font-weight:400;text-decoration:none;background:none;padding:0}
+.pdfcap .mass .who.grid .rolep{font-size:18px;margin-right:3px;font-weight:700;color:#555}
 </style>
 </head>
 <body>
@@ -640,7 +674,7 @@ th{background:#fbfcfd;font-weight:700;color:var(--sub);position:sticky;top:0}
 <!-- BOTTOM NAV -->
 <nav class="bnav">
   <button data-view="schedule" class="on"><span class="ic">📅</span>배정표</button>
-  <button data-view="requests"><span class="ic">🔁</span>신청</button>
+  <button data-view="requests"><span class="ic">🔁</span>신청<span class="navnew" id="reqNew">new</span></button>
   <button data-view="roster" class="admin-only"><span class="ic">👥</span>명단</button>
   <button data-view="logs" class="admin-only"><span class="ic">📋</span>기록</button>
 </nav>
@@ -1419,6 +1453,7 @@ function syncPush(){
 const $=s=>document.querySelector(s);
 function setView(v){
   state.view=v;
+  document.body.classList.toggle('sched', v==='schedule');
   if(v!=='schedule'&&pickMode){pickMode=null;pickFirst=null;hidePickBanner();}
   ['schedule','requests','roster','logs'].forEach(x=>{
     $('#view-'+x).style.display = x===v?'block':'none';});
@@ -1435,6 +1470,18 @@ function render(){
   const mb=document.getElementById('maintBar'); if(mb) mb.style.display=state.isAdmin?'block':'none';
   if(state.view==='schedule') renderSchedule();
   else setView(state.view);
+  updateReqBadge();
+}
+// 승인 대기(변경/맞교환/대타) 신청이 하나라도 있으면 하단 '신청' 탭에 new 표시
+function updateReqBadge(){
+  const el=document.getElementById('reqNew'); if(!el) return;
+  let pending=0;
+  const months=(state&&state.months)||{};
+  Object.keys(months).forEach(k=>{
+    const rs=(months[k]&&months[k].requests)||[];
+    rs.forEach(r=>{ if(r && r.status==='wait') pending++; });
+  });
+  el.classList.toggle('show', pending>0);
 }
 function fmtUpdated(ts){ if(!ts)return'-'; const d=new Date(ts);
   return `${d.getMonth()+1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;}
@@ -1460,28 +1507,27 @@ function buildAdminMonthSummary(mo){
   });
   const entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
   if(!entries.length) return '<div class="summary-empty">배정된 인원이 없습니다.</div>';
-  const rows=entries.map(([name,count])=>{
-    let title='';
+  const items=entries.map(([name,count])=>{
+    let title='', cls='si';
     if(badNames.has(name)){
+      cls+=' si-bad';
       title='배정 규칙 위반: 자격, 학년, 또는 배정 제외 규칙에 맞지 않음';
     } else if(warnNames.has(name)){
       const isWeek=weekWarnSet.has(name);
       const isConsec=consecWarnSet.has(name);
-      if(isWeek && isConsec){
-        title='같은 주 2회 이상 배정 또는 연속 배정';
-      } else if(isConsec){
-        title='연속으로 배정됨';
-      } else {
-        title='같은 주에 2회 이상 배정됨';
-      }
+      cls+=' si-warn';
+      if(isWeek && isConsec){ title='같은 주 2회 이상 배정 또는 연속 배정'; }
+      else if(isConsec){ title='연속으로 배정됨'; }
+      else { title='같은 주에 2회 이상 배정됨'; }
     }
-    const titleAttr=title?` title="${title}"`:' ';
-    return `<div class="summary-row"><span class="summary-name"${titleAttr}>${name}</span><span class="summary-count">${count}회</span></div>`;
-  }).join('');
-  return `<div class="summary-head"><span>이번 달 배정 인원</span><span class="summary-total">${entries.length}명</span></div><div class="summary-list">${rows}</div>`;
+    const titleAttr=title?` title="${title}"`:'';
+    return `<span class="${cls}"${titleAttr}>${name}<b>${count}</b></span>`;
+  }).join('<span class="sidot">·</span>');
+  return `<div class="summary-inline"><span class="summary-lead">이번 달 배정 인원 <em>${entries.length}명</em></span><span class="summary-items">${items}</span></div>`;
 }
 function renderSchedule(){
   invalidateWarnCache();
+  document.body.classList.toggle('sched', state.view==='schedule');
   const [y,m]=state.ym.split('-').map(Number);
   $('#monthTitle').textContent=`${y}년 ${m}월`;
   const mo=getMonth();
@@ -1556,7 +1602,7 @@ function renderSchedule(){
     if(state.isAdmin){
       summary.innerHTML=buildAdminMonthSummary(mo);
       // 인원이 많으면 더 촘촘한 dense 모드로(스크롤 없이 한눈에)
-      const n=summary.querySelectorAll('.summary-row').length;
+      const n=summary.querySelectorAll('.si').length;
       summary.classList.toggle('dense', n>=24);
     }
   }
@@ -1572,14 +1618,18 @@ function renderCal(y,m,mo){
   for(let d=1;d<=last;d++){
     const date=new Date(y,m-1,d); const w=date.getDay();
     const isToday=(y===today.getFullYear()&&m===today.getMonth()+1&&d===today.getDate());
-    h+=`<div class="cell ${w===0?'sun':''} ${isToday?'today':''}"><div class="dnum">${d}</div>`;
     const day=mo.assign[d];
+    let dttl='';
+    if(day){
+      const specials=day.masses.filter(ms=>isSpecialMass(ms.title)).map(ms=>ms.title);
+      if(specials.length) dttl=`<span class="dttl">${specials.join(' · ')}</span>`;
+    }
+    h+=`<div class="cell ${w===0?'sun':''} ${isToday?'today':''}"><div class="dhead"><span class="dnum">${d}</span>${dttl}</div>`;
     if(day) day.masses.forEach(ms=>{
       const c=COLOR_NAME[ms.color]||COLOR_NAME['녹'];
       const massClick = pickMode? '' : `onclick="openMass(${d},'${ms.id}')"`;
-      const ttl = isSpecialMass(ms.title)? `<div class="mttl">${ms.title}</div>`:'';
       h+=`<div class="mass" ${massClick}>
-        ${ttl}<div class="mt"><span class="clbl ${c.lblcls}">${c.lbl}</span>${ms.time}</div>
+        <div class="mt"><span class="clbl ${c.lblcls}">${c.lbl}</span>${ms.time}</div>
         ${slotGrid(ms,d)}</div>`;
     });
     if(state.isAdmin && !pickMode) h+=`<button class="addmass" onclick="addMass(${d})">＋ 미사</button>`;
@@ -1799,14 +1849,50 @@ window.openMass=function(d,mid){
 function viewMass(d,mid){
   const ms=findMass(d,mid); const c=COLOR_NAME[ms.color]||COLOR_NAME['녹'];
   let h=`<div class="note">${state.ym.split('-')[1]}월 ${d}일 · ${ms.time} · ${c.k}색</div>`;
+  h+='<div class="selhint">신청할 <b>본인 복사</b>를 먼저 선택하세요.</div>';
   h+='<div class="roles" style="margin-bottom:12px">';
-  ms.big.forEach(n=>h+=`<span class="role"><span class="lbl">대</span>${n||'-'}</span>`);
-  ms.small.forEach(n=>h+=`<span class="role"><span class="lbl">소</span>${n||'-'}</span>`);
+  ms.big.forEach((n,i)=>h+= n
+    ? `<button type="button" class="role selrole" data-k="big" data-i="${i}" data-n="${n}" onclick="selRoleInSheet(this)"><span class="lbl">대</span>${n}</button>`
+    : `<span class="role empty"><span class="lbl">대</span>-</span>`);
+  ms.small.forEach((n,i)=>h+= n
+    ? `<button type="button" class="role selrole" data-k="small" data-i="${i}" data-n="${n}" onclick="selRoleInSheet(this)"><span class="lbl">소</span>${n}</button>`
+    : `<span class="role empty"><span class="lbl">소</span>-</span>`);
   h+='</div>';
-  h+=`<button class="btnfull" onclick="closeSheet();openSwap()">맞교환 신청</button>`;
-  h+=`<button class="btnfull ghost" onclick="closeSheet();openSub()">대타 신청</button>`;
+  h+=`<button class="btnfull" id="swBtn" disabled onclick="startSwapFromSheet(${d},'${mid}')">맞교환 신청</button>`;
+  h+=`<button class="btnfull ghost" id="subBtnSheet" disabled onclick="startSubFromSheet(${d},'${mid}')">대타 신청</button>`;
   openSheet(`${ms.title}`,h);
+  window._sheetSel=null;
 }
+// 미사 상세 팝업에서 본인 복사 이름 선택
+window.selRoleInSheet=function(btn){
+  $('#sheet').querySelectorAll('.selrole').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  window._sheetSel={k:btn.dataset.k,i:+btn.dataset.i,n:btn.dataset.n};
+  const sw=$('#swBtn'); if(sw)sw.disabled=false;
+  const sb=$('#subBtnSheet'); if(sb)sb.disabled=false;
+};
+function sheetSlot(d,mid){
+  const sel=window._sheetSel; if(!sel)return null;
+  const ms=findMass(Number(d),mid); if(!ms)return null;
+  const mn=Number(state.ym.split('-')[1]);
+  return {d:Number(d),mid,k:sel.k,i:sel.i,n:sel.n,
+    label:`${mn}/${d} ${ms.time} ${ms.title}`, role:(sel.k==='big'?'대':'소'), time:ms.time, title:ms.title};
+}
+// 선택한 이름을 첫 자리로 삼아 맞교환 → 배정표에서 바꿀 상대(실제 이름) 선택
+window.startSwapFromSheet=function(d,mid){
+  const slot=sheetSlot(d,mid); if(!slot){toast('본인 복사를 선택하세요');return;}
+  pickMode='swap'; pickFirst=slot;
+  closeSheet();
+  setView('schedule'); renderSchedule();
+  showPickBanner();
+  const b=$('#pickBanner'); if(b)b.querySelector('.pbtxt').innerHTML=`<b>${slot.n}</b> 선택됨 — 바꿀 상대를 누르세요`;
+};
+// 선택한 이름으로 대타 신청 팝업 바로 열기
+window.startSubFromSheet=function(d,mid){
+  const slot=sheetSlot(d,mid); if(!slot){toast('본인 복사를 선택하세요');return;}
+  closeSheet();
+  openRequestPopup('sub', slot, null);
+};
 function editMass(d,mid){
   const ms=findMass(d,mid);
   const opts=['<option value="">— 비움 —</option>'].concat(
@@ -2034,7 +2120,8 @@ window.pickName=function(d,mid,k,i){
       const b=$('#pickBanner'); if(b)b.querySelector('.pbtxt').innerHTML=`<b>${n}</b> 선택됨 — 바꿀 상대를 누르세요`;
       return;
     }
-    // 두 번째 선택
+    // 두 번째 선택 — 빈자리는 불가, 실제 이름만
+    if(!n){toast('빈자리는 바꿀 상대로 선택할 수 없습니다');return;}
     if(slot.d===pickFirst.d&&slot.mid===pickFirst.mid&&slot.k===pickFirst.k&&slot.i===pickFirst.i){
       toast('같은 자리는 선택할 수 없습니다');return;}
     openRequestPopup('swap', pickFirst, slot);
@@ -2150,6 +2237,7 @@ function renderRequests(){
     h+='</div>';
   });
   $('#reqList').innerHTML=h;
+  updateReqBadge();
 }
 function getReq(id){return (getMonth().requests||[]).find(r=>r.id===id);}
 function markChanged(d,mid,name){const mo=getMonth();mo.changedNames=mo.changedNames||[];
@@ -3490,11 +3578,11 @@ async function captureSchedule(opts){
   const wrap=document.createElement('div');
   const title=document.createElement('div');
   if(wide){
-    // PDF용: A4 가로 한 페이지를 꽉 채우도록 넓게 캡처(공지문용)
+    // PDF용: 우선 기본 폭으로 렌더한 뒤, 아래에서 내용 높이를 재어 A4 가로 비율에 맞게 폭을 자동 조정한다.
     const CAP_W=1500;
     wrap.className='pdfcap';
-    wrap.style.cssText='position:fixed;left:-99999px;top:0;background:#fff;padding:24px 28px;width:'+CAP_W+'px;box-sizing:border-box';
-    title.style.cssText='font-size:34px;font-weight:800;margin-bottom:18px;color:#1a1a1a;text-align:center';
+    wrap.style.cssText='position:fixed;left:-99999px;top:0;background:#fff;padding:16px 20px;width:'+CAP_W+'px;box-sizing:border-box';
+    title.style.cssText='font-size:32px;font-weight:800;margin-bottom:10px;color:#1a1a1a;text-align:center';
   } else {
     // 이미지용: 모바일에서 보기 좋은 좁은 폭(이전 버전 유지)
     wrap.style.cssText='position:fixed;left:-99999px;top:0;background:#fff;padding:20px;width:'+Math.max(view.scrollWidth,720)+'px';
@@ -3511,11 +3599,24 @@ async function captureSchedule(opts){
   clone.querySelectorAll('.addmass,.addrow,.delrow,button').forEach(el=>el.remove());
   // 오늘 날짜 강조(파란 테두리)는 저장 이미지에서 제거
   clone.querySelectorAll('.today').forEach(el=>el.classList.remove('today'));
-  // PDF(공지문)용일 때만 빈 셀 높이를 줄여 여백 최소화
-  if(wide){ clone.querySelectorAll('.cell').forEach(el=>{el.style.minHeight='84px';}); }
+  // PDF용: 빈 칸은 최소 높이로 압축(내용 있는 칸만 자연스럽게 커지도록) → 세로 낭비 최소화
+  if(wide){ clone.querySelectorAll('.cell').forEach(el=>{el.style.minHeight='0';}); }
   wrap.appendChild(clone);
   document.body.appendChild(wrap);
   try{
+    if(wide){
+      // 내용의 실제 높이를 재어, A4 가로 비율(297:210)에 맞도록 폭을 자동 조정 → 좌우 여백 없이 페이지를 꽉 채움
+      const AR=297/210;                       // ≈1.414
+      let H=wrap.scrollHeight;
+      let targetW=Math.round(H*AR);
+      targetW=Math.max(1200,Math.min(targetW,2800));
+      wrap.style.width=targetW+'px';
+      // 폭이 바뀌면 줄바꿈이 달라져 높이가 변할 수 있으므로 한 번 더 보정
+      H=wrap.scrollHeight;
+      targetW=Math.round(H*AR);
+      targetW=Math.max(1200,Math.min(targetW,2800));
+      wrap.style.width=targetW+'px';
+    }
     const canvas=await html2canvas(wrap,{scale:2,backgroundColor:'#ffffff',useCORS:true});
     return canvas;
   } finally {
