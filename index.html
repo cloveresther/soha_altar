@@ -3423,12 +3423,15 @@ $('#adminBtn').onclick=()=>{
       openSheet('관리자 로그인',`<div class="note">서버에 연결되지 않아 로그인할 수 없습니다. 잠시 후 다시 시도하세요.</div>`);
       return;
     }
+    const savedEmail = localStorage.getItem('asn_admin_email') || '';
     openSheet('관리자 로그인',
-      `<div class="field"><label>이메일</label><input type="email" id="adm_email" placeholder="임원 이메일" autocomplete="username"></div>
+      `<div class="field"><label>이메일</label><input type="email" id="adm_email" placeholder="임원 이메일" autocomplete="username" value="${savedEmail.replace(/"/g,'&quot;')}"></div>
        <div class="field"><label>비밀번호</label><input type="password" id="adm_pw" placeholder="비밀번호" autocomplete="current-password"></div>
+       <label class="qchk" style="margin:2px 0 10px"><input type="checkbox" id="adm_remember" ${savedEmail?'checked':''}> 이메일 기억하기</label>
        <button class="btnfull" onclick="loginAdmin()">로그인</button>
        <div class="help">복사자모회 임원용 기능(자동배정·명단·승인·편집)이 활성화됩니다. 계정은 관리자에게 문의하세요.</div>`);
-    setTimeout(()=>$('#adm_email').focus(),100);
+    // 저장된 이메일이 있으면 비밀번호 칸으로, 없으면 이메일 칸으로 포커스
+    setTimeout(()=>{ const t=savedEmail?$('#adm_pw'):$('#adm_email'); if(t)t.focus(); },100);
   }
 };
 window.loginAdmin=async function(){
@@ -3437,8 +3440,14 @@ window.loginAdmin=async function(){
   const email=($('#adm_email').value||'').trim();
   const pw=$('#adm_pw').value||'';
   if(!email||!pw){ toast('이메일과 비밀번호를 입력하세요'); return; }
+  const remember = !!($('#adm_remember') && $('#adm_remember').checked);
   try{
     await mod.signInWithEmailAndPassword(auth, email, pw);
+    // 로그인 성공 시에만 이메일 기억(체크 시) / 해제 시 저장값 삭제
+    try{
+      if(remember) localStorage.setItem('asn_admin_email', email);
+      else localStorage.removeItem('asn_admin_email');
+    }catch(e){}
     // onAuthStateChanged가 state.isAdmin=true 및 render() 처리
     closeSheet(); toast('관리자 모드 활성화');
   }catch(e){
