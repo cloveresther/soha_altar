@@ -4,6 +4,8 @@
 
 
 
+
+
 <!DOCTYPE html>
 <!-- saved from url=(0046)file:///Users/dongja94/Downloads/index_62.html -->
 <html lang="ko"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
@@ -437,6 +439,10 @@ body.admin .bnav .admin-only{display:flex}
 .pribtn:disabled{opacity:.18;cursor:not-allowed}
 .mghd{font-weight:700;font-size:14px;margin-bottom:7px}
 .mghd i{font-style:normal;font-size:11px;color:var(--sub);font-weight:600;margin-left:5px}
+.mgcoh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:9px;padding-top:9px;border-top:1px dashed var(--line)}
+.mgcoh .mgcohlbl{font-size:12px;font-weight:700;color:var(--sub)}
+.mgcoh .mgcohempty{font-size:12px;color:var(--sub)}
+.mgcoh .cohchk{font-size:13px}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{padding:8px 10px;border-bottom:1px solid #eef0f3;text-align:left;white-space:nowrap}
 th{background:#fbfcfd;font-weight:700;color:var(--sub);position:sticky;top:0}
@@ -703,7 +709,9 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "249250441606",
   appId: "1:249250441606:web:5e6f7a5657c6d9ce336407"
 };
-const ADMIN_PASSWORD = "1234"; /* 운영 시 반드시 변경 */
+/* 관리자 인증은 Firebase Authentication(이메일/비밀번호)로 처리합니다.
+   임원 계정은 Firebase 콘솔 → Authentication → Users에서 추가·삭제하세요.
+   (구버전의 고정 비밀번호 방식은 제거되었습니다) */
 /* ========================================================== */
 
 /* ====================== STATE ====================== */
@@ -721,6 +729,7 @@ let state={
   vacation: load('asn_vacation', null),  // {schools:{학교명:{start:'MM-DD',end:'MM-DD'}}, grades:[봉사학년], time:'10:00'}
   massGrades: load('asn_massgrades', null),  // 정기미사별 배정 학년 {dawn:[학년], weekday:[], vigil:[], sunday:[]}
   massPriority: load('asn_masspriority', null),  // 정기미사별 우선 배정 학년 {dawn:[], weekday:[], vigil:[], sunday:[]}
+  massCohorts: load('asn_masscohorts', null),  // 정기미사별 배정 기수 {dawn:[기수번호], weekday:[], vigil:[], sunday:[]} (빈 배열=기수 제한 없음)
   laundry: load('asn_laundry', {}),  // 월별 세탁/다림질 봉사 {ym:{date,time,wash:[],iron:[]}}
   notices: load('asn_notices', []),  // 회장 공지사항 누적 [{ts, text}] 최신순
   lastModified: (function(){ const v=localStorage.getItem('asn_lastmod'); return v?Number(v):null; })(),
@@ -804,6 +813,25 @@ const DEFAULT_MASS_GRADES={
 const DEFAULT_MASS_PRIORITY={ dawn:[], weekday:[], vigil:[], sunday:[] };
 function massGrades(){ return state.massGrades || DEFAULT_MASS_GRADES; }
 function massPriority(){ return state.massPriority || DEFAULT_MASS_PRIORITY; }
+/* 정기미사별 배정 기수. 빈 배열 또는 미설정이면 '기수 제한 없음'(모든 기수 허용) */
+const DEFAULT_MASS_COHORTS={ dawn:[], weekday:[], vigil:[], sunday:[] };
+function massCohorts(){ return state.massCohorts || DEFAULT_MASS_COHORTS; }
+/* 학생의 기수(숫자). 없으면 null */
+function cohortOf(person){ const c=person&&person.cohort; return (c===0||c)?Number(c):null; }
+/* 이 미사 종류(rk)에 이 학생의 기수가 허용되는지. 설정이 비어 있으면 항상 허용 */
+function cohortAllowed(rk, person){
+  const allow=massCohorts()[rk]||[];
+  if(!allow.length) return true;            // 기수 제한 미설정 → 모두 허용
+  const c=cohortOf(person);
+  if(c==null) return false;                 // 기수 제한이 있는데 학생 기수 미입력 → 제외
+  return allow.map(Number).includes(c);
+}
+/* 명단에 존재하는 기수 목록(오름차순) — 설정 UI 체크박스 생성용 */
+function rosterCohorts(){
+  const s=new Set();
+  (state.roster||[]).forEach(p=>{ const c=cohortOf(p); if(c!=null) s.add(c); });
+  return [...s].sort((a,b)=>a-b);
+}
 /* 그 미사 종류에서 해당 학년이 후순위인지: 우선 학년이 하나라도 지정돼 있고, 그 학년이 우선에 없으면 후순위 */
 function isLowerPriorityGrade(kind, grade){
   if(!kind) return false;
@@ -858,6 +886,7 @@ function save(){
   localStorage.setItem('asn_vacation',JSON.stringify(state.vacation||null));
   localStorage.setItem('asn_massgrades',JSON.stringify(state.massGrades||null));
   localStorage.setItem('asn_masspriority',JSON.stringify(state.massPriority||null));
+  localStorage.setItem('asn_masscohorts',JSON.stringify(state.massCohorts||null));
   localStorage.setItem('asn_laundry',JSON.stringify(state.laundry||{}));
   localStorage.setItem('asn_notices',JSON.stringify(state.notices||[]));
   localStorage.setItem('asn_lastmod',String(state.lastModified));
@@ -1155,11 +1184,12 @@ function eligible(person, mass){
     // 날짜 정보 없으면 학년만이라도 확인(봉사학년)
     return new Set(vacationCfg().grades||[]).has(person.grade);
   }
-  // ② 일반(정기)미사: 관리자가 설정한 배정 학년만
+  // ② 일반(정기)미사: 관리자가 설정한 배정 학년 AND 배정 기수
   const rk=routineKindOf(t);
   if(rk){
     const allow=massGrades()[rk]||[];
-    if(!allow.includes(person.grade)) return false;
+    if(!allow.includes(person.grade)) return false;   // 학년 조건
+    if(!cohortAllowed(rk, person)) return false;       // 기수 조건(둘 다 만족해야 배정)
   }
   return true;
 }
@@ -1369,17 +1399,31 @@ async function initFirebase(){
   try{
     const app=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
     const db=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js');
+    const authMod=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
     fb=app.initializeApp(FIREBASE_CONFIG); fbdb=db.getDatabase(fb);
     window._fbdb=db;
+    window._fbauthmod=authMod;
+    window._fbauth=authMod.getAuth(fb);
+    // 로그인 상태가 바뀌면 관리자 모드도 그에 맞춰 갱신(새로고침해도 로그인 유지)
+    authMod.onAuthStateChanged(window._fbauth, user=>{
+      state.isAdmin = !!user;
+      render();
+      const pill=document.getElementById('syncPill');
+      if(pill && user){ /* 로그인 표시는 동기화 pill과 별개로 두되, 필요시 확장 */ }
+    });
     const pill=document.getElementById('syncPill');
     pill.textContent='실시간 연결 중…';
 
-    // 최초 1회: DB가 비어 있으면 현재(로컬) 데이터를 올려 초기화
+    // 최초 1회: DB가 비어 있으면 현재(로컬) 데이터를 올려 초기화.
+    // 보안 규칙(.write: auth != null)에서는 로그인하지 않은 열람자가 열면 이 쓰기가 거부되는데,
+    // 운영 DB는 이미 데이터가 있어 이 블록에 들어오지 않는다. 만약의 권한 오류에도 앱이 죽지 않도록 방어.
     const rootRef=db.ref(fbdb,'/');
-    const snap=await db.get(rootRef);
-    if(!snap.exists()){
-      await db.set(rootRef,{roster:state.roster, months:state.months, specialLog:state.specialLog||{}, gradeLimits:state.gradeLimits||null, vacation:state.vacation||null, massGrades:state.massGrades||null, massPriority:state.massPriority||null, laundry:state.laundry||{}, notices:state.notices||[], lastModified:state.lastModified||null});
-    }
+    try{
+      const snap=await db.get(rootRef);
+      if(!snap.exists()){
+        await db.set(rootRef,{roster:state.roster, months:state.months, specialLog:state.specialLog||{}, gradeLimits:state.gradeLimits||null, vacation:state.vacation||null, massGrades:state.massGrades||null, massPriority:state.massPriority||null, massCohorts:state.massCohorts||null, laundry:state.laundry||{}, notices:state.notices||[], lastModified:state.lastModified||null});
+      }
+    }catch(e){ console.warn('초기 시드 주입 건너뜀(권한 없음 또는 이미 존재):', e&&e.code); }
 
     // 실시간 수신: 다른 기기/사용자의 변경을 즉시 반영
     db.onValue(rootRef,snap=>{
@@ -1412,6 +1456,7 @@ async function initFirebase(){
       if(v.vacation) state.vacation = v.vacation;
       if(v.massGrades) state.massGrades = v.massGrades;
       if(v.massPriority) state.massPriority = v.massPriority;
+      if(v.massCohorts) state.massCohorts = v.massCohorts;
       if(v.laundry) state.laundry = v.laundry;
       if(v.notices) state.notices = v.notices;
       if(v.lastModified) state.lastModified = v.lastModified;
@@ -1421,6 +1466,7 @@ async function initFirebase(){
            localStorage.setItem('asn_months',JSON.stringify(state.months));
            localStorage.setItem('asn_speciallog',JSON.stringify(state.specialLog||{}));
            localStorage.setItem('asn_gradelimits',JSON.stringify(state.gradeLimits||null));
+           localStorage.setItem('asn_masscohorts',JSON.stringify(state.massCohorts||null));
            localStorage.setItem('asn_laundry',JSON.stringify(state.laundry||{}));
            localStorage.setItem('asn_notices',JSON.stringify(state.notices||[])); }catch(e){}
       _applyingRemote=false;
@@ -1442,10 +1488,12 @@ async function initFirebase(){
 }
 function syncPush(){
   if(!fb||!window._fbdb||_applyingRemote) return;  // 원격 반영 중에는 다시 올리지 않음(에코 방지)
+  // 쓰기는 로그인(관리자)한 경우에만 시도 — 열람자는 보안 규칙에 막히므로 불필요한 요청을 보내지 않는다.
+  if(window._fbauth && !window._fbauth.currentUser) return;
   const db=window._fbdb;
   clearTimeout(_pushTimer);
   _pushTimer=setTimeout(()=>{
-    db.set(db.ref(fbdb,'/'),{roster:state.roster,months:state.months,specialLog:state.specialLog||{},gradeLimits:state.gradeLimits||null,vacation:state.vacation||null,massGrades:state.massGrades||null,massPriority:state.massPriority||null,laundry:state.laundry||{},notices:state.notices||[],lastModified:state.lastModified||null}).catch(e=>console.warn('sync push failed',e));
+    db.set(db.ref(fbdb,'/'),{roster:state.roster,months:state.months,specialLog:state.specialLog||{},gradeLimits:state.gradeLimits||null,vacation:state.vacation||null,massGrades:state.massGrades||null,massPriority:state.massPriority||null,massCohorts:state.massCohorts||null,laundry:state.laundry||{},notices:state.notices||[],lastModified:state.lastModified||null}).catch(e=>console.warn('sync push failed',e));
   },250); // 짧은 디바운스로 연속 저장 합치기
 }
 
@@ -2408,15 +2456,16 @@ function renderRoster(){
   $('#rosterCount').textContent=`총 ${state.roster.length}명 · 행을 누르면 편집 · 숫자는 ${mm}월 배정 횟수`;
   const cnt=monthCountsCat(yk);  // 그 달만(dawn/weekday/sunday/special/etc)
   const idxOrder=state.roster.map((p,i)=>i).sort((a,b)=>gradeRank(state.roster[a].grade)-gradeRank(state.roster[b].grade));
-  let h='<tr><th>학년</th><th>성명</th><th>학교</th><th class="cnum">계</th><th class="cnum">새벽</th><th class="cnum">평일</th><th class="cnum">주일</th><th class="cnum">특별</th><th>제한</th><th></th></tr>';
+  let h='<tr><th>학년</th><th class="cnum">기수</th><th>성명</th><th>학교</th><th class="cnum">계</th><th class="cnum">새벽</th><th class="cnum">평일</th><th class="cnum">주일</th><th class="cnum">특별</th><th>제한</th><th></th></tr>';
   idxOrder.forEach(idx=>{
     const p=state.roster[idx];
     const c=cnt[p.name]||{total:0,dawn:0,weekday:0,sunday:0,special:0,etc:0};
     const special=(c.special||0)+(c.etc||0); // 방학·기타는 특별로 합산 → 계=새벽+평일+주일+특별
     const lim=p.excluded?'<i class="lex">제외</i>':(p.noDaedae?'<i class="ldd">대대제외</i>':'');
     const z=v=>v?`<b>${v}</b>`:'<span class="zc">·</span>';
+    const cohCell=(p.cohort===0||p.cohort)?`${p.cohort}`:'<span class="zc">·</span>';
     h+=`<tr class="rrow ${p.excluded?'rex':''}" onclick="editStudent(${idx})">
-      <td>${p.grade}</td><td><b>${p.name}</b></td><td class="csch">${p.school||''}</td>
+      <td>${p.grade}</td><td class="cnum">${cohCell}</td><td><b>${p.name}</b></td><td class="csch">${p.school||''}</td>
       <td class="cnum ctot">${z(c.total)}</td>
       <td class="cnum">${z(c.dawn)}</td><td class="cnum">${z(c.weekday)}</td>
       <td class="cnum">${z(c.sunday)}</td><td class="cnum">${z(special)}</td>
@@ -2454,13 +2503,18 @@ window.deleteStudent=function(idx){
 };
 function openStudentForm(idx){
   const isNew = idx<0;
-  const p = isNew ? {grade:'초4',name:'',school:'',q:{},noDaedae:false,excluded:false} : state.roster[idx];
+  const p = isNew ? {grade:'초4',name:'',school:'',cohort:'',q:{},noDaedae:false,excluded:false} : state.roster[idx];
   const q = p.q||{};
+  const cohVal = (p.cohort===0||p.cohort)?p.cohort:'';
   let h=`<div class="row2">
     <div class="field"><label>학년</label><select id="st_grade">
       ${GRADES.map(g=>`<option value="${g}" ${p.grade===g?'selected':''}>${g}</option>`).join('')}
     </select></div>
     <div class="field"><label>성명</label><input id="st_name" value="${p.name||''}" placeholder="이름"></div>
+  </div>
+  <div class="row2">
+    <div class="field"><label>기수</label><input id="st_cohort" type="number" min="1" step="1" inputmode="numeric" value="${cohVal}" placeholder="예: 12"></div>
+    <div class="field"><label>&nbsp;</label><div class="help" style="margin:0">숫자만 입력(비워도 됨)</div></div>
   </div>`;
   // 기존 학교 목록(명단 + 방학설정)을 자동완성으로 제공
   const schoolList=[...new Set([
@@ -2488,8 +2542,10 @@ window.saveStudent=function(idx){
   if(!name){toast('이름을 입력하세요');return;}
   const q={};
   QDEF.forEach(([lbl,key])=>{ if($('#st_'+key).checked) q[key]=1; });
+  const cohRaw=$('#st_cohort').value.trim();
+  const cohort = cohRaw==='' ? '' : (Number.isFinite(Number(cohRaw)) ? Number(cohRaw) : '');
   const rec={
-    grade:$('#st_grade').value, name, school:$('#st_school').value.trim(),
+    grade:$('#st_grade').value, name, school:$('#st_school').value.trim(), cohort,
     q, noDaedae:$('#st_noDaedae').checked, excluded:$('#st_excluded').checked,
     bigo:[$('#st_noDaedae').checked?'대대 제외':'',$('#st_excluded').checked?'배정 제외':''].filter(Boolean).join(', ')
   };
@@ -3005,14 +3061,20 @@ window.openMassGrades=function(){
   MASS_GRADE_DEFS.forEach(d=>{ if(!cur[d.key]) cur[d.key]=(DEFAULT_MASS_GRADES[d.key]||[]).slice(); });
   const pri = state.massPriority ? JSON.parse(JSON.stringify(state.massPriority)) : JSON.parse(JSON.stringify(DEFAULT_MASS_PRIORITY));
   MASS_GRADE_DEFS.forEach(d=>{ if(!pri[d.key]) pri[d.key]=[]; });
+  const coh = state.massCohorts ? JSON.parse(JSON.stringify(state.massCohorts)) : JSON.parse(JSON.stringify(DEFAULT_MASS_COHORTS));
+  MASS_GRADE_DEFS.forEach(d=>{ if(!coh[d.key]) coh[d.key]=[]; });
   window._mgDraft=cur;
   window._mgPri=pri;
+  window._mgCoh=coh;
   renderMassGrades();
 };
 function renderMassGrades(){
   const cur=window._mgDraft;
   const pri=window._mgPri;
-  let h=`<div class="note">각 정기미사에 배정할 <b>학년을 체크</b>하세요. 체크한 학년 중 <b>⭐우선</b>으로 표시한 학년을 먼저 배정하고, 자리가 부족하면 나머지(후순위) 학년으로 넘어갑니다. 우선 표시가 없으면 모두 같은 순위입니다. (성시간·성모신심·찬미는 자격 기준이라 제외)</div>`;
+  const coh=window._mgCoh;
+  const allCoh=rosterCohorts();
+  let h=`<div class="note">각 정기미사에 배정할 <b>학년을 체크</b>하세요. 체크한 학년 중 <b>⭐우선</b>으로 표시한 학년을 먼저 배정하고, 자리가 부족하면 나머지(후순위) 학년으로 넘어갑니다. 우선 표시가 없으면 모두 같은 순위입니다. (성시간·성모신심·찬미는 자격 기준이라 제외)</div>
+  <div class="note">그 아래 <b>기수</b>도 체크하면 <b>학년과 기수를 모두 만족</b>하는 학생만 배정됩니다. 기수를 하나도 체크하지 않으면 기수 제한 없이 학년 조건만 적용됩니다.</div>`;
   MASS_GRADE_DEFS.forEach(d=>{
     h+=`<div class="mgblock"><div class="mghd">${d.label} <i>${d.desc}</i></div><div class="qgrid">`;
     GRADES.forEach(g=>{
@@ -3023,6 +3085,17 @@ function renderMassGrades(){
         <button class="pribtn ${isPri?'on':''}" ${on?'':'disabled'} onclick="toggleMassPriority('${d.key}','${g}')" title="우선 배정">⭐</button>
       </div>`;
     });
+    h+='</div>';
+    // 기수 체크 영역
+    h+=`<div class="mgcoh"><span class="mgcohlbl">기수</span>`;
+    if(!allCoh.length){
+      h+=`<span class="mgcohempty">명단에 기수 정보가 없습니다</span>`;
+    } else {
+      allCoh.forEach(c=>{
+        const on=(coh[d.key]||[]).map(Number).includes(c);
+        h+=`<label class="qchk cohchk"><input type="checkbox" ${on?'checked':''} onchange="toggleMassCohort('${d.key}',${c},this.checked)"> ${c}기</label>`;
+      });
+    }
     h+='</div></div>';
   });
   h+=`<button class="btnfull" onclick="saveMassGrades()">저장</button>
@@ -3047,19 +3120,35 @@ window.toggleMassPriority=function(key,g){
   else arr.push(g);
   renderMassGrades();
 };
+window.toggleMassCohort=function(key,c,on){
+  const arr=window._mgCoh[key]=window._mgCoh[key]||[];
+  c=Number(c);
+  if(on){ if(!arr.map(Number).includes(c)) arr.push(c); }
+  else { window._mgCoh[key]=arr.map(Number).filter(x=>x!==c); }
+  renderMassGrades();
+};
 window.saveMassGrades=function(){
   // 빈 학년 미사 경고(아무도 배정 못 함)
   const empty=MASS_GRADE_DEFS.filter(d=>!(window._mgDraft[d.key]||[]).length).map(d=>d.label);
   if(empty.length && !confirm(`${empty.join(', ')}에 학년이 하나도 선택되지 않았습니다. 그 미사는 배정이 비게 됩니다. 계속할까요?`)) return;
+  // 기수 제한이 걸렸는데 그 학년+기수 조합에 해당하는 학생이 없으면 배정이 비게 되므로 경고
+  const noMatch=MASS_GRADE_DEFS.filter(d=>{
+    const gs=window._mgDraft[d.key]||[]; const cs=(window._mgCoh[d.key]||[]).map(Number);
+    if(!gs.length || !cs.length) return false;   // 기수 제한 없으면 검사 안 함
+    return !(state.roster||[]).some(p=>!p.excluded && gs.includes(p.grade) && cs.includes(cohortOf(p)));
+  }).map(d=>d.label);
+  if(noMatch.length && !confirm(`${noMatch.join(', ')}은(는) 선택한 학년+기수 조건에 맞는 학생이 명단에 없습니다. 그 미사는 배정이 비게 됩니다. 계속할까요?`)) return;
   state.massGrades=window._mgDraft;
   state.massPriority=window._mgPri;
-  addAdminLog('미사별 배정 학년·우선순위 설정 변경');
+  state.massCohorts=window._mgCoh;
+  addAdminLog('미사별 배정 학년·기수·우선순위 설정 변경');
   save(); closeSheet(); toast('저장되었습니다');
 };
 window.resetMassGrades=function(){
-  if(!confirm('미사별 학년·우선순위를 기본값으로 되돌릴까요?'))return;
+  if(!confirm('미사별 학년·기수·우선순위를 기본값으로 되돌릴까요?'))return;
   state.massGrades=null;
   state.massPriority=null;
+  state.massCohorts=null;
   save(); closeSheet(); toast('기본값으로 초기화했습니다');
 };
 
@@ -3261,11 +3350,12 @@ window.removeTallyName=function(key,m,name){
 };
 $('#downloadBtn').onclick=()=>{
   const Q=[['성시간','seongsigan'],['신심','sinsim'],['찬양','chanyang'],['새벽','saebyeok'],['평일','pyeongil'],['어린이','children'],['주일9/5시','weekend'],['방학','vacation']];
-  const head=['번호','학년','성명','학교',...Q.map(q=>q[0]),'비고'];
+  const head=['번호','학년','기수','성명','학교',...Q.map(q=>q[0]),'비고'];
   const rows=[head];
   state.roster.forEach((p,i)=>{
     const bigo=[p.noDaedae?'대대 제외':'',p.excluded?'배정 제외':''].filter(Boolean).join(', ');
-    rows.push([i+1,p.grade,p.name,p.school||'',...Q.map(q=>p.q&&p.q[q[1]]?1:''),bigo]);
+    const coh=(p.cohort===0||p.cohort)?p.cohort:'';
+    rows.push([i+1,p.grade,coh,p.name,p.school||'',...Q.map(q=>p.q&&p.q[q[1]]?1:''),bigo]);
   });
   const ws=XLSX.utils.aoa_to_sheet(rows); const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,ws,'명단');
@@ -3289,7 +3379,7 @@ function parseRoster(rows){
   if(hi<0){toast('머리글(성명)을 찾을 수 없습니다');return;}
   const head=rows[hi].map(c=>String(c==null?'':c).trim());
   const col=name=>head.findIndex(h=>h.includes(name));
-  const ci={grade:col('학년'),name:col('성명'),school:col('학교'),
+  const ci={grade:col('학년'),cohort:col('기수'),name:col('성명'),school:col('학교'),
     seongsigan:col('성시간'),sinsim:col('신심'),chanyang:col('찬양'),saebyeok:col('새벽'),
     pyeongil:col('평일'),children:col('어린이'),weekend:col('주일'),vacation:col('방학'),bigo:col('비고')};
   const newRoster=[];
@@ -3301,7 +3391,9 @@ function parseRoster(rows){
     if(!grade)continue;
     const fl=k=>ci[k]>=0&&r[ci[k]]!=null&&String(r[ci[k]]).trim()!==''&&String(r[ci[k]]).trim()!=='0'?1:0;
     const bigo=ci.bigo>=0?String(r[ci.bigo]||'').trim():'';
-    newRoster.push({grade,name:nm,school:ci.school>=0?String(r[ci.school]||'').trim():'',
+    let cohort='';
+    if(ci.cohort>=0){ const cv=String(r[ci.cohort]==null?'':r[ci.cohort]).replace(/기/g,'').trim(); if(cv!==''&&Number.isFinite(Number(cv))) cohort=Number(cv); }
+    newRoster.push({grade,cohort,name:nm,school:ci.school>=0?String(r[ci.school]||'').trim():'',
       q:{seongsigan:fl('seongsigan'),sinsim:fl('sinsim'),chanyang:fl('chanyang'),saebyeok:fl('saebyeok'),
          pyeongil:fl('pyeongil'),children:fl('children'),weekend:fl('weekend'),vacation:fl('vacation')},
       noDaedae:bigo.includes('대대 제외')||bigo.includes('대대제외'),
@@ -3323,21 +3415,47 @@ window.confirmRoster=function(){
 /* ====================== ADMIN / NAV / MONTH ====================== */
 $('#adminBtn').onclick=()=>{
   if(state.isAdmin){
-    openSheet('관리자',`<div class="note">현재 관리자 모드입니다.</div>
-      <button class="btnfull ghost" onclick="logoutAdmin()">관리자 모드 끄기</button>`);
+    const email=(window._fbauth&&window._fbauth.currentUser&&window._fbauth.currentUser.email)||'';
+    openSheet('관리자',`<div class="note">현재 관리자 모드입니다.${email?`<br><b>${email}</b>`:''}</div>
+      <button class="btnfull ghost" onclick="logoutAdmin()">로그아웃</button>`);
   }else{
+    if(!window._fbauth){
+      openSheet('관리자 로그인',`<div class="note">서버에 연결되지 않아 로그인할 수 없습니다. 잠시 후 다시 시도하세요.</div>`);
+      return;
+    }
     openSheet('관리자 로그인',
-      `<div class="field"><label>관리자 비밀번호</label><input type="password" id="adm_pw" placeholder="비밀번호"></div>
+      `<div class="field"><label>이메일</label><input type="email" id="adm_email" placeholder="임원 이메일" autocomplete="username"></div>
+       <div class="field"><label>비밀번호</label><input type="password" id="adm_pw" placeholder="비밀번호" autocomplete="current-password"></div>
        <button class="btnfull" onclick="loginAdmin()">로그인</button>
-       <div class="help">복사자모회 임원용 기능(자동배정·명단·승인·편집)이 활성화됩니다.</div>`);
-    setTimeout(()=>$('#adm_pw').focus(),100);
+       <div class="help">복사자모회 임원용 기능(자동배정·명단·승인·편집)이 활성화됩니다. 계정은 관리자에게 문의하세요.</div>`);
+    setTimeout(()=>$('#adm_email').focus(),100);
   }
 };
-window.loginAdmin=function(){
-  if($('#adm_pw').value===ADMIN_PASSWORD){state.isAdmin=true;closeSheet();render();toast('관리자 모드 활성화');}
-  else toast('비밀번호가 틀립니다');
+window.loginAdmin=async function(){
+  const auth=window._fbauth, mod=window._fbauthmod;
+  if(!auth||!mod){ toast('서버 연결 대기 중입니다'); return; }
+  const email=($('#adm_email').value||'').trim();
+  const pw=$('#adm_pw').value||'';
+  if(!email||!pw){ toast('이메일과 비밀번호를 입력하세요'); return; }
+  try{
+    await mod.signInWithEmailAndPassword(auth, email, pw);
+    // onAuthStateChanged가 state.isAdmin=true 및 render() 처리
+    closeSheet(); toast('관리자 모드 활성화');
+  }catch(e){
+    const code=(e&&e.code)||'';
+    let msg='로그인 실패';
+    if(code.includes('invalid-credential')||code.includes('wrong-password')||code.includes('user-not-found')) msg='이메일 또는 비밀번호가 틀립니다';
+    else if(code.includes('invalid-email')) msg='이메일 형식이 올바르지 않습니다';
+    else if(code.includes('too-many-requests')) msg='시도가 많습니다. 잠시 후 다시 시도하세요';
+    else if(code.includes('network')) msg='네트워크 오류입니다';
+    toast(msg);
+  }
 };
-window.logoutAdmin=function(){state.isAdmin=false;closeSheet();setView('schedule');ensureViewableMonth();render();toast('관리자 모드 종료');};
+window.logoutAdmin=async function(){
+  try{ if(window._fbauth&&window._fbauthmod) await window._fbauthmod.signOut(window._fbauth); }catch(e){}
+  // onAuthStateChanged가 state.isAdmin=false 처리하지만, 로컬모드 대비 방어적으로 갱신
+  state.isAdmin=false; closeSheet(); setView('schedule'); ensureViewableMonth(); render(); toast('로그아웃되었습니다');
+};
 
 document.querySelectorAll('.bnav button').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 $('#segCal').onclick=()=>{state.mode='cal';renderSchedule();};
