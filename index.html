@@ -244,9 +244,15 @@ table.ctab{width:100%;border-collapse:collapse;table-layout:fixed}
 .ctab td.sat .cdbox{background:#d9e2f3}
 .csp{flex:1;min-width:0;font-size:11px;font-weight:700;color:#9a6fa8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ctab .mass{background:none;border:none;border-radius:0;padding:0;margin-top:4px;line-height:1.34;cursor:pointer}
-.ctab .mtime{font-size:11px;font-weight:700;color:#111;letter-spacing:-.3px}
+.ctab .mtime .rlbl{font-size:11px;font-weight:700;color:#111;letter-spacing:-.4px}
+/* 전례색 괄호 표기 (.nms>span 보다 우선하도록 .mass 를 붙여 특정도를 올림) */
+.ctab .mass .lc{font-size:11px;font-weight:800;letter-spacing:-.3px;white-space:nowrap}
+.ctab .mass .lc-hong{color:#d21f1f}
+.ctab .mass .lc-nok{color:#00a05a}
+.ctab .mass .lc-baek{color:#111}
+.ctab .mass .lc-bo{color:#7030a0}
 .ctab .rrow{display:flex;align-items:flex-start;gap:2px;min-width:0}
-.ctab .rlbl{flex:none;width:19px;font-size:11px;color:#111}
+.ctab .rlbl{flex:none;width:31px;font-size:11px;color:#111}
 .ctab .nms{flex:1;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4px}
 .ctab .nms>span{font-size:11px;color:#111;white-space:nowrap;letter-spacing:-.3px;overflow:visible}
 .ctab .nms>span.empty{color:#cfcfcf}
@@ -2105,14 +2111,17 @@ function massBlock(ms,d){
   const click = pickMode? '' : `onclick="openMass(${d},'${ms.id}')"`;
   const big=ms.big||[], small=ms.small||[];
   // 대축일: 자리를 20개까지 잡아두므로 대)/소) 없이 배정된 이름만 흘려 쓴다
+  const c=COLOR_NAME[ms.color]||COLOR_NAME['녹'];
+  // 전례색은 (녹)·(백)·(홍)·(자) 괄호 표기로, 해당 색 글씨로 표시
+  const lc=`<span class="lc lc-${c.lblcls.slice(3)}">(${c.lbl})</span>`;
   if(isFeastMass(ms.title) && !pickMode){
-    let s=`<div class="mass feast" ${click}><span class="mtime">${ms.time}</span> <span class="nms flow">`;
+    let s=`<div class="mass feast" ${click}><span class="mtime">${ms.time}</span> ${lc} <span class="nms flow">`;
     big.forEach((n,i)=>{ if(n) s+=nameSpan(n,d,ms.id,'big',i,false); });
     small.forEach((n,i)=>{ if(n) s+=nameSpan(n,d,ms.id,'small',i,false); });
     return s+'</span></div>';
   }
   const hasAny=[...big,...small].some(Boolean);
-  let s=`<div class="mass" ${click}><div class="mtime">${ms.time}</div>`;
+  let s=`<div class="mass" ${click}><div class="rrow mtime"><span class="rlbl">${ms.time}</span><span class="nms">${lc}</span></div>`;
   if(!hasAny && !pickMode){
     s+='<div class="rrow"><span class="rlbl"></span><span class="nms"><span class="unas">미배정</span></span></div>';
   }else{
