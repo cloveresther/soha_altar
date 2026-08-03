@@ -257,8 +257,6 @@ table.ctab{width:100%;border-collapse:collapse;table-layout:fixed}
 .ctab .nms>span{font-size:11px;color:#111;white-space:nowrap;letter-spacing:-.3px;overflow:visible}
 .ctab .nms>span.empty{color:#cfcfcf}
 .ctab .nms .unas{font-size:11px;color:#b9b9b9;font-style:normal}
-.ctab .mass.feast .nms.flow{display:inline;grid-template-columns:none}
-.ctab .mass.feast .nms.flow>span{margin-right:6px}
 .ctab .nms .chg{color:var(--changed);font-weight:800}
 .ctab .nms .warnbad{color:#c75a00;font-weight:800;text-decoration:underline wavy #e08a1e}
 .ctab .nms .warnweek{background:#ffe7c2;color:#9a5800;border-radius:4px;padding:0 2px;font-weight:700}
@@ -2115,10 +2113,15 @@ function massBlock(ms,d){
   // 전례색은 (녹)·(백)·(홍)·(자) 괄호 표기로, 해당 색 글씨로 표시
   const lc=`<span class="lc lc-${c.lblcls.slice(3)}">(${c.lbl})</span>`;
   if(isFeastMass(ms.title) && !pickMode){
-    let s=`<div class="mass feast" ${click}><span class="mtime">${ms.time}</span> ${lc} <span class="nms flow">`;
-    big.forEach((n,i)=>{ if(n) s+=nameSpan(n,d,ms.id,'big',i,false); });
-    small.forEach((n,i)=>{ if(n) s+=nameSpan(n,d,ms.id,'small',i,false); });
-    return s+'</span></div>';
+    // 대축일은 인원이 많다 → 대)/소) 없이 이름만, 일반 미사와 같은 2열 격자로 줄바꿈
+    // (한 줄로 흘리면 칸을 넘어가므로 반드시 격자를 쓴다)
+    let names='';
+    big.forEach((n,i)=>{ if(n) names+=nameSpan(n,d,ms.id,'big',i,false); });
+    small.forEach((n,i)=>{ if(n) names+=nameSpan(n,d,ms.id,'small',i,false); });
+    return `<div class="mass feast" ${click}>`
+      + `<div class="rrow mtime"><span class="rlbl">${ms.time}</span><span class="nms">${lc}</span></div>`
+      + (names? `<div class="rrow"><span class="rlbl"></span><span class="nms">${names}</span></div>` : '')
+      + '</div>';
   }
   const hasAny=[...big,...small].some(Boolean);
   let s=`<div class="mass" ${click}><div class="rrow mtime"><span class="rlbl">${ms.time}</span><span class="nms">${lc}</span></div>`;
