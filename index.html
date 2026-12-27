@@ -92,8 +92,8 @@ header{position:sticky;top:0;z-index:30;background:rgba(244,245,247,.92);
 
 /* View toggle */
 .seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:3px;gap:2px}
-.seg button{padding:7px 15px;border-radius:8px;font-size:13.5px;font-weight:600;color:var(--sub)}
-.seg button.on{background:var(--brand);color:#fff}
+.seg button{padding:6px 13px;border-radius:8px;font-size:13px;font-weight:600;color:var(--sub)}
+.seg button.on{background:#eef0f3;color:#333;box-shadow:inset 0 0 0 1px #d5d9de}
 .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .toolbar .sp{flex:1}
 .schedule-layout{display:flex;flex-direction:column;gap:14px;align-items:stretch}
@@ -175,6 +175,18 @@ header{position:sticky;top:0;z-index:30;background:rgba(244,245,247,.92);
 .lrchip b{color:#4c6ef5;margin-right:2px}
 .lrchip.on{background:#4c6ef5;border-color:#4c6ef5;color:#fff}
 .lrchip.on b{color:#fff}
+.wzstep{font-weight:800;font-size:14px;margin:4px 0 8px;color:#333}
+.wzlist{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;max-height:46vh;overflow:auto}
+.wzitem{display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-align:left;border:1px solid #d0d7de;background:#fff;border-radius:12px;padding:12px;font-size:15px;cursor:pointer}
+.wzitem:active{background:#eef4ff}
+.wzd{font-weight:800;color:#b4456b}
+.wzt{color:#666;font-size:13px}
+.wzn{margin-left:auto;font-weight:700}
+.wzempty{color:#999;font-size:13px;text-align:center;padding:14px}
+.wzgrp{border-bottom:1px solid #f1f3f5;padding:6px 0}
+.wzgh{font-weight:800;font-size:13.5px;color:#b4456b;margin-bottom:5px}
+.wzgh span{color:#888;font-weight:500;font-size:12px}
+.wzchips{display:flex;flex-wrap:wrap;gap:6px}
 .lrfoot{text-align:center;font-size:12px;color:#888;margin-top:8px}
 .lx{color:#adb5bd}
 .lxb{border:1px solid #c9d8ff;background:#eef4ff;color:#3355cc;border-radius:6px;padding:2px 7px;font-size:11.5px;cursor:pointer}
@@ -216,6 +228,9 @@ header{position:sticky;top:0;z-index:30;background:rgba(244,245,247,.92);
 .tbtn{padding:8px 13px;border-radius:10px;background:var(--card);border:1px solid var(--line);
   font-size:13.5px;font-weight:600;color:var(--ink);display:inline-flex;align-items:center;gap:5px}
 .tbtn.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+#swapBtn,#subBtn{background:#fff;color:#4a5563;border:1px solid #d5d9de;font-weight:600;font-size:13px;padding:6px 11px}
+#swapBtn:active,#subBtn:active{background:#f1f3f5}
+.toolbar .sbox{border-color:#d5d9de!important;border-width:1px!important}
 .tbtn.stat{background:#e7f6f4;color:#0f766e;border-color:#a9ddd5}
 .tbtn.save{padding:8px 10px;font-size:12.5px;white-space:nowrap;gap:3px}
 .tbtn:active{transform:scale(.97)}
@@ -624,7 +639,19 @@ th{background:#fbfcfd;font-weight:700;color:var(--sub);position:sticky;top:0}
 .chk input{width:auto}
 .note{background:var(--soft);border:1px solid #d7deff;border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--brand-d);margin-bottom:12px}
 .pickbanner{display:flex;align-items:center;gap:10px;background:#1f2733;color:#fff;border-radius:12px;
-  padding:11px 14px;margin:10px 0 4px;font-size:13.5px;font-weight:600}
+  padding:11px 14px;margin:10px 0 4px;font-size:13.5px;font-weight:600;position:sticky;top:66px;z-index:29;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+td.pdcell:active{background:#eef4ff}
+.pdhint{background:#1f2733;color:#fff;border-radius:10px;padding:9px 12px;font-size:14px;margin-bottom:10px}
+.pdhint b{color:#ffd86b}
+.pdmass{border:1px solid #e9ecef;border-radius:12px;padding:10px;margin-bottom:8px}
+.pdmh{font-weight:800;color:#b4456b;margin-bottom:8px;font-size:15px}
+.pdmh span{color:#888;font-weight:500;font-size:13px}
+.pdnames{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pdname{border:1px solid #d0d7de;background:#fff;border-radius:10px;padding:12px 8px;font-size:16px;font-weight:700;cursor:pointer;color:#222}
+.pdname i{font-style:normal;color:#4c6ef5;font-size:13px;margin-right:6px}
+.pdname.hit{background:#ffe066;border-color:#f08c00}
+.pdname.first{opacity:.45}
+.pdname:active{background:#eef4ff}
 .pickbanner .pbtxt b{color:#ffd86b}
 .pickbanner .pbcancel{margin-left:auto;background:rgba(255,255,255,.18);color:#fff;font-weight:700;
   padding:5px 12px;border-radius:8px;font-size:12.5px}
@@ -1152,7 +1179,7 @@ function fmtDateTime(ts){
   const p=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-const APP_VERSION='2026.12.27-req2';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
+const APP_VERSION='2026.12.27-tone1';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
 /* 브라우저·GitHub Pages가 옛 파일을 보여 주면 최신 파일을 받아 자동으로 다시 연다(한 번만) */
 (function autoUpdate(){
   try{
@@ -2280,7 +2307,8 @@ function renderCal(y,m,mo){
         if(s.length) sp=`<span class="csp">${escAsn(s.join(' · '))}</span>`;
       }
       const dayHit=day&&(day.masses||[]).some(ms=>[...(ms.big||[]),...(ms.small||[])].some(srchHit));
-      h+=`<td class="${wcls}${isToday?' today':''}${dayHit?' shitday':''}"><div class="cdh"><span class="cdbox">${d}</span>${sp}</div>`;
+      const pdClick=(pickMode&&day&&(day.masses||[]).length)?` onclick="pickDay(${d})" style="cursor:pointer"`:'';
+      h+=`<td class="${wcls}${isToday?' today':''}${dayHit?' shitday':''}${pdClick?' pdcell':''}"${pdClick}><div class="cdh"><span class="cdbox">${d}</span>${sp}</div>`;
       if(day) (day.masses||[]).forEach(ms=>{ h+=massBlock(ms,d); });
       if(state.isAdmin && !pickMode) h+=`<button class="addmass" onclick="addMass(${d})">＋ 미사</button>`;
       h+='</td>';
@@ -2594,7 +2622,7 @@ window.startSwapFromSheet=function(d,mid){
   closeSheet();
   setView('schedule'); renderSchedule();
   showPickBanner();
-  const b=$('#pickBanner'); if(b)b.querySelector('.pbtxt').innerHTML=`<b>${slot.n}</b> 선택됨 — 바꿀 상대를 누르세요`;
+  const b=$('#pickBanner'); if(b)b.querySelector('.pbtxt').innerHTML=`<b>${slot.n}</b> 선택됨 — 바꿀 상대의 <b>날짜</b>를 누르세요`;
 };
 // 선택한 이름으로 대타 신청 팝업 바로 열기
 window.startSubFromSheet=function(d,mid){
@@ -2803,6 +2831,91 @@ let pickMode=null, pickFirst=null;
 
 window.openSwap=function(){ if(!guardMonth())return; startPick('swap'); };
 window.openSub =function(){ if(!guardMonth())return; startPick('sub'); };
+/* 달력에서 날짜 칸을 누르면 그 날 미사를 크게 띄워 이름을 고른다(휴대폰에서 작은 글씨를 누르지 않아도 됨) */
+window.pickDay=function(d){
+  if(!pickMode) return;
+  const mo=getMonth(); const day=mo.assign[d]; if(!day||!(day.masses||[]).length) return;
+  const [y,m]=state.ym.split('-').map(Number);
+  const step = pickMode==='sub' ? '못 나오는 복사를 누르세요'
+             : (pickFirst ? `<b>${escAsn(pickFirst.n)}</b>와(과) 바꿀 상대를 누르세요` : '우리 아이(내 복사)를 누르세요');
+  let h=`<div class="pdhint">${step}</div>`;
+  day.masses.forEach(ms=>{
+    h+=`<div class="pdmass"><div class="pdmh">${ms.time} <span>${escAsn(ms.title||'')}</span></div><div class="pdnames">`;
+    ['big','small'].forEach(k=>(ms[k]||[]).forEach((n,i)=>{
+      if(!n) return;
+      const first=isPickedFirst(d,ms.id,k,i);
+      const hit=srchHit(n);
+      h+=`<button class="pdname${first?' first':''}${hit?' hit':''}" ${first?'disabled':''} onclick="closeSheet();pickName(${d},'${ms.id}','${k}',${i})"><i>${k==='big'?'대':'소'}</i>${escAsn(n)}</button>`;
+    }));
+    h+='</div></div>';
+  });
+  openSheet(`${m}월 ${d}일(${WD[new Date(y,m-1,d).getDay()]})`, h, {compact:true});
+};
+/* ===== 휴대폰용 신청 도우미: 달력을 누르지 않고 목록에서 고른다 ===== */
+function allSlots(){
+  const mo=getMonth(); const [y,m]=state.ym.split('-').map(Number); const out=[];
+  Object.keys(mo.assign||{}).map(Number).sort((a,b)=>a-b).forEach(d=>{
+    ((mo.assign[d]||{}).masses||[]).forEach(ms=>{
+      ['big','small'].forEach(k=>(ms[k]||[]).forEach((n,i)=>{ if(n) out.push({d,mid:ms.id,k,i,n,time:ms.time,title:ms.title,
+        role:k==='big'?'대':'소',label:`${m}/${d} ${ms.time} ${ms.title}`,dw:WD[new Date(y,m-1,d).getDay()]}); }));
+    });
+  });
+  return out;
+}
+window.openReqWizard=function(type){
+  pickMode=null; pickFirst=null; hidePickBanner();
+  window._wz={type,src:null};
+  const preset=state.search||'';
+  const names=[...new Set(allSlots().map(x=>x.n))];
+  let h=`<div class="wzstep">① 우리 아이 이름</div>
+    <input id="wz_me" class="lrinput" list="wzNames" value="${escAsn(preset)}" placeholder="이름 입력 (예: 김재윤)" oninput="wzRenderMine()" autocomplete="off">
+    <datalist id="wzNames">${names.map(n=>`<option value="${escAsn(n)}">`).join('')}</datalist>
+    <div class="wzstep">② ${type==='swap'?'바꾸고 싶은':'못 나오는'} 날을 누르세요</div>
+    <div id="wz_mine" class="wzlist"></div>`;
+  openSheet(type==='swap'?'🔁 맞교환 신청':'🙋 대타 신청', h, {compact:true});
+  wzRenderMine();
+};
+window.wzRenderMine=function(){
+  const q=($('#wz_me').value||'').replace(/\s/g,'');
+  const box=$('#wz_mine'); if(!box) return;
+  if(!q){ box.innerHTML='<div class="wzempty">이름을 입력하면 배정된 날이 나옵니다.</div>'; return; }
+  const mine=allSlots().filter(x=>x.n.replace(/\s/g,'').includes(q));
+  window._wzMine=mine;
+  box.innerHTML=mine.length?mine.map((x,ix)=>`<button class="wzitem" onclick="wzPickMine(${ix})"><span class="wzd">${x.d}일(${x.dw}) ${x.time}</span><span class="wzt">${escAsn(x.title)}</span><span class="wzn">${x.role}) ${escAsn(x.n)}</span></button>`).join('')
+    :'<div class="wzempty">이 달에 배정된 날이 없습니다.</div>';
+};
+window.wzPickMine=function(ix){
+  const src=window._wzMine[ix]; if(!src) return;
+  state.search=src.n; try{localStorage.setItem('asn_search',src.n);}catch(e){}
+  if(window._wz.type==='sub'){ openRequestPopup('sub', src, null); return; }
+  window._wz.src=src;
+  let h=`<div class="lrsrc"><div class="lrwhen">${src.d}일(${src.dw}) ${src.time} ${escAsn(src.title)}</div><div class="lrname">${src.role}) ${escAsn(src.n)}</div></div>
+    <div class="wzstep">③ 바꿀 상대를 누르세요</div>
+    <input id="wz_q" class="lrinput" placeholder="상대 이름으로 찾기 (선택)" oninput="wzRenderTargets()" autocomplete="off">
+    <div id="wz_targets" class="wzlist"></div>
+    <button class="btnfull ghost" onclick="openReqWizard('swap')">← 다시 고르기</button>`;
+  openSheet('🔁 맞교환 신청', h, {compact:true});
+  wzRenderTargets();
+};
+window.wzRenderTargets=function(){
+  const src=window._wz.src; const q=(($('#wz_q')||{}).value||'').replace(/\s/g,'');
+  const ros=new Set((state.roster||[]).map(p=>p.name));
+  const list=allSlots().filter(x=>!(x.d===src.d&&x.mid===src.mid&&x.k===src.k&&x.i===src.i) && x.n!==src.n && (!ros.size||ros.has(x.n)) && (!q||x.n.replace(/\s/g,'').includes(q)));
+  window._wzT=list;
+  /* 날짜·미사별로 묶어서 한 줄에 */
+  let h='', key='';
+  list.forEach((x,ix)=>{
+    const k=x.d+'|'+x.mid;
+    if(k!==key){ if(key) h+='</div></div>'; key=k; h+=`<div class="wzgrp"><div class="wzgh">${x.d}일(${x.dw}) ${x.time} <span>${escAsn(x.title)}</span></div><div class="wzchips">`; }
+    h+=`<button class="lrchip" onclick="wzPickTarget(${ix})"><b>${x.role}</b> ${escAsn(x.n)}</button>`;
+  });
+  if(key) h+='</div></div>';
+  $('#wz_targets').innerHTML=h||'<div class="wzempty">찾는 상대가 없습니다.</div>';
+};
+window.wzPickTarget=function(ix){
+  const dst=window._wzT[ix]; if(!dst) return;
+  openRequestPopup('swap', window._wz.src, dst);
+};
 function guardMonth(){ if(!Object.keys(getMonth().assign).length){toast('이 달의 배정이 아직 없습니다');return false;} return true; }
 function startPick(mode){
   pickMode=mode; pickFirst=null;
@@ -2815,8 +2928,8 @@ window.cancelPick=cancelPick;
 
 function showPickBanner(){
   const msg = pickMode==='swap'
-    ? '맞교환: <b>내 복사 → 바꿀 상대</b> 순서로 누르세요'
-    : '대타: <b>못 나오는 복사</b>를 누르세요';
+    ? '맞교환: <b>우리 아이 날짜</b>를 누르세요'
+    : '대타: <b>못 나오는 날짜</b>를 누르세요';
   let b=$('#pickBanner');
   if(!b){ b=document.createElement('div'); b.id='pickBanner'; b.className='pickbanner';
     document.querySelector('#view-schedule').prepend(b); }
@@ -2838,7 +2951,7 @@ window.pickName=function(d,mid,k,i){
       if(!n){toast('빈자리는 내 복사로 선택할 수 없습니다');return;}
       pickFirst=slot; renderSchedule(); // 음영 표시 갱신
       // 안내 문구 업데이트
-      const b=$('#pickBanner'); if(b)b.querySelector('.pbtxt').innerHTML=`<b>${n}</b> 선택됨 — 바꿀 상대를 누르세요`;
+      const b=$('#pickBanner'); if(b)b.querySelector('.pbtxt').innerHTML=`<b>${n}</b> 선택됨 — 바꿀 상대의 <b>날짜</b>를 누르세요`;
       return;
     }
     // 두 번째 선택 — 빈자리는 불가, 실제 이름만
