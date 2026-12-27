@@ -1152,7 +1152,7 @@ function fmtDateTime(ts){
   const p=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-const APP_VERSION='2026.12.27-laundry6';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
+const APP_VERSION='2026.12.27-req2';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
 /* 브라우저·GitHub Pages가 옛 파일을 보여 주면 최신 파일을 받아 자동으로 다시 연다(한 번만) */
 (function autoUpdate(){
   try{
@@ -2964,7 +2964,8 @@ function renderRequests(){
     } else {
       desc=`<b>${r.by}</b> ↔ 맞교환`;
     }
-    const badge = r.status==='wait'?'<span class="badge wait">승인 대기</span>'
+    const badge = r.status==='reverted'?'<span class="badge no">승인 취소됨</span>'
+      : r.status==='wait'?'<span class="badge wait">승인 대기</span>'
       : r.status==='ok'?'<span class="badge ok">승인됨</span>':'<span class="badge no">거절됨</span>';
     h+=`<div class="reqitem"><div class="rt">${desc} ${badge}</div>
         <div class="rs">${where} · ${fmtUpdated(r.ts)}</div>`;
@@ -2976,7 +2977,7 @@ function renderRequests(){
       }
       h+=`<button class="cancel" onclick="cancelReq('${r.id}')">신청 취소</button></div>`;
     } else if(state.isAdmin){
-      h+=`<div class="reqactions"><button class="cancel" onclick="deleteReq('${r.id}')">🗑 기록 삭제</button></div>`;
+      h+=`<div class="reqactions">${r.status==='ok'?`<button class="reject" onclick="revertReq('${r.id}')">↩ 승인 취소(되돌리기)</button>`:''}<button class="cancel" onclick="deleteReq('${r.id}')">🗑 기록 삭제</button></div>`;
     }
     h+='</div>';
   });
@@ -2993,6 +2994,35 @@ function removeReqEverywhere(id){
   _pendingReqs.delete(id);
   removeRequestRemote(mk,id);
 }
+/* 승인 취소: 바뀐 배정(또는 봉사표)을 승인 전으로 되돌린다 */
+window.revertReq=function(id){
+  const r=getReq(id); if(!r||r.status!=='ok') return;
+  if(!confirm('이 승인을 취소하고 배정을 원래대로 되돌릴까요?')) return;
+  const mk=reqMonthKey(id);
+  if(r.type==='laundry'){
+    if(!r.undoLaundry||!Object.keys(r.undoLaundry).length){ toast('되돌리기 정보가 없는 예전 신청입니다. 봉사표에서 직접 편집해 주세요'); return; }
+    state.laundry=state.laundry||{};
+    Object.keys(r.undoLaundry).forEach(k=>{ state.laundry[k]=r.undoLaundry[k]; fbDirectWrite('laundry/'+k, r.undoLaundry[k], '봉사표를 원래대로 되돌렸습니다'); });
+    const mo=state.months[mk]; mo.logs=mo.logs||[];
+    mo.logs.unshift({id:uid(),t:`승인 취소 — ${laundryReqDesc(r)} (신청 ${r.by})`,ts:Date.now(),chKeys:[],undo:null});
+  } else {
+    const mo=getMonth(); const ls=mo.logs||[];
+    let log=r.logId?ls.find(x=>x.id===r.logId):null;
+    if(!log){ /* 예전 승인: 같은 신청자의 승인 기록 중 되돌리기 정보가 있는 것 */
+      const mn=Number(state.ym.split('-')[1]);
+      log=ls.find(x=>x.undo&&x.undo.items&&x.t.includes(`(신청 ${r.by})`)&&x.t.includes(`${mn}/${r.d} `));
+    }
+    if(!log||!log.undo||!log.undo.items){ toast('되돌리기 정보를 찾지 못했습니다. 기록 탭에서 해당 변경 기록을 확인해 주세요'); return; }
+    log.undo.items.forEach(it=>{ const ms=findMass(it.d,it.mid); if(ms&&ms[it.k]) ms[it.k][it.i]=it.prev; });
+    if(log.chKeys&&log.chKeys.length) mo.changedNames=(mo.changedNames||[]).filter(k=>!log.chKeys.includes(k));
+    mo.logs=ls.filter(x=>x!==log);
+    mo.updated=Date.now();
+    addAdminLog(`승인 취소(되돌림) — ${log.t}`);
+  }
+  r.status='reverted'; r.decidedTs=Date.now();
+  save(); renderRequests(); if(state.view==='schedule') renderSchedule();
+  toast('승인을 취소하고 원래대로 되돌렸습니다');
+};
 window.deleteReq=function(id){
   if(!confirm('이 신청 기록을 삭제할까요?\n(이미 승인되어 바뀐 배정은 그대로입니다)')) return;
   removeReqEverywhere(id);
@@ -3039,7 +3069,7 @@ window.approveReq=function(id){
   }
   r.status='ok'; r.decidedTs=Date.now(); mo.updated=Date.now();
   if(r.reason) logText+=` · 사유: ${r.reason}`;
-  addPublicLog(logText, chKeys, undo);
+  r.logId=addPublicLog(logText, chKeys, undo);
   save(); renderRequests(); toast('승인되어 배정표에 반영되었습니다');
 };
 window.rejectReq=function(id){const r=getReq(id);if(!r)return;r.status='no';r.decidedTs=Date.now();
@@ -3059,7 +3089,7 @@ window.cancelReq=function(id){
 
 /* ====================== LOGS ====================== */
 function addPublicLog(t, chKeys, undo){const mo=getMonth();mo.logs=mo.logs||[];
-  mo.logs.unshift({id:uid(), t, ts:Date.now(), chKeys:(chKeys||[]).filter(Boolean), undo:undo||null});}
+  const id=uid(); mo.logs.unshift({id, t, ts:Date.now(), chKeys:(chKeys||[]).filter(Boolean), undo:undo||null}); return id;}
 function addAdminLog(t){const mo=getMonth();mo.adminlogs=mo.adminlogs||[];mo.adminlogs.unshift({t,ts:Date.now()});}
 let logTab='public';
 function renderLogs(){
@@ -3543,6 +3573,7 @@ function laundrySlot(yk,k,i,name){
   return j>=0?{arr,i:j}:null;
 }
 function approveLaundryReq(r,mk){
+  r.undoLaundry={}; [r.lym,r.tlym].filter(Boolean).forEach(k=>{ if(state.laundry&&state.laundry[k]) r.undoLaundry[k]=JSON.parse(JSON.stringify(state.laundry[k])); });
   const a=laundrySlot(r.lym,r.kind,r.idx,r.from);
   if(!a){ toast(`봉사표에서 '${r.from}'을(를) 찾을 수 없습니다. 봉사표를 확인하세요`); return false; }
   if(r.mode==='swap'){
