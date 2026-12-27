@@ -230,6 +230,21 @@ header{position:sticky;top:0;z-index:30;background:rgba(244,245,247,.92);
 .tbtn.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
 #swapBtn,#subBtn{background:#fff;color:#4a5563;border:1px solid #d5d9de;font-weight:600;font-size:13px;padding:6px 11px}
 #swapBtn:active,#subBtn:active{background:#f1f3f5}
+/* 한 줄 배치: [달력|목록] [검색] ……… [맞교환][대타] */
+body:not(.admin) .toolbar{flex-wrap:nowrap}
+.toolbar .sbox{flex:1 1 150px;max-width:260px;min-width:0!important}
+#swapBtn{margin-left:auto}
+#swapBtn,#subBtn{white-space:nowrap;flex:none}
+@media (max-width:600px){
+  .toolbar{gap:6px}
+  .seg{flex:none;padding:2px}
+  .seg button{padding:5px 9px;font-size:12.5px}
+  .toolbar .sbox{height:30px;padding:0 5px 0 7px}
+  #swapBtn,#subBtn{padding:5px 8px;font-size:12.5px;border-radius:8px}
+  .lgw{display:none}
+  .srchres{font-size:12px!important;margin:-8px 0 10px!important}
+  .srchres .chip{font-size:11px!important;padding:0 5px!important;margin:2px 2px 0 0!important}
+}
 .toolbar .sbox{border-color:#d5d9de!important;border-width:1px!important}
 .tbtn.stat{background:#e7f6f4;color:#0f766e;border-color:#a9ddd5}
 .tbtn.save{padding:8px 10px;font-size:12.5px;white-space:nowrap;gap:3px}
@@ -767,8 +782,8 @@ body.searching .daycard:not(.shitday){opacity:.45}
       <div class="sbox">🔍<input id="srchInput" list="srchNames" placeholder="이름 검색" autocomplete="off"><button class="sclr" id="srchClr" title="지우기">✕</button></div>
       <datalist id="srchNames"></datalist>
       <div class="sp"></div>
-      <button class="tbtn primary" id="swapBtn">맞교환 신청</button>
-      <button class="tbtn primary" id="subBtn">대타 신청</button>
+      <button class="tbtn primary" id="swapBtn">맞교환<span class="lgw"> 신청</span></button>
+      <button class="tbtn primary" id="subBtn">대타<span class="lgw"> 신청</span></button>
       <button class="tbtn admin-act" id="newMonthBtn" style="display:none">＋ 새 달</button>
       <button class="tbtn primary admin-act" id="autoBtn" style="display:none">⚡ 자동배정</button>
       <button class="tbtn admin-act" id="asnXlsBtn" style="display:none">📊 배정 엑셀</button>
@@ -1179,7 +1194,7 @@ function fmtDateTime(ts){
   const p=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-const APP_VERSION='2026.12.27-tone1';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
+const APP_VERSION='2026.12.27-tone2';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
 /* 브라우저·GitHub Pages가 옛 파일을 보여 주면 최신 파일을 받아 자동으로 다시 연다(한 번만) */
 (function autoUpdate(){
   try{
