@@ -144,6 +144,11 @@ header{position:sticky;top:0;z-index:30;background:rgba(244,245,247,.92);
 .laundrybtn:active{transform:scale(.98)}
 .lnav{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 14px;font-size:16px}
 .lnav b{min-width:110px;text-align:center}
+.lmonth{border:1px solid var(--line);border-radius:14px;padding:10px 12px 2px;margin-bottom:12px;background:#fff}
+.lmhead{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:15px;margin-bottom:8px}
+.lmedit{border:1px solid var(--line);background:#f8f9fa;border-radius:8px;padding:3px 9px;font-size:12px;cursor:pointer}
+.lempty.sm{padding:8px 4px 12px;font-size:13px}
+.lnote{text-align:center;font-size:12.5px;color:#666;margin:-4px 0 10px}
 .lwhen{text-align:center;font-weight:800;color:#b4456b;background:#fff0f5;border:1px solid #ffd0df;
   border-radius:10px;padding:9px;margin-bottom:14px}
 .lempty{text-align:center;color:var(--sub);padding:24px 8px}
@@ -1109,7 +1114,7 @@ function fmtDateTime(ts){
   const p=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-const APP_VERSION='2026.12.27-search3';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
+const APP_VERSION='2026.12.27-laundry2';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
 /* 브라우저·GitHub Pages가 옛 파일을 보여 주면 최신 파일을 받아 자동으로 다시 연다(한 번만) */
 (function autoUpdate(){
   try{
@@ -1905,6 +1910,14 @@ async function initFirebase(){
     const pill=document.getElementById('syncPill'); if(pill) pill.textContent='로컬 저장';
   }
 }
+/* 특정 경로만 서버에 바로 기록(전체 저장과 별개로 확실히 반영). 결과를 화면에 알려 준다 */
+function fbDirectWrite(path,val,okMsg){
+  if(!fb||!window._fbdb){ toast(okMsg+' (이 기기에만 저장됨 — 서버 연결 안 됨)'); return; }
+  if(window._fbauth && !window._fbauth.currentUser){ toast('관리자 로그인이 풀렸습니다. 다시 로그인한 뒤 저장하세요'); return; }
+  const db=window._fbdb;
+  const v=(val==null)?null:JSON.parse(JSON.stringify(val));
+  db.set(db.ref(fbdb,path),v).then(()=>toast(okMsg)).catch(e=>{ console.warn(e); toast('서버 저장 실패: '+((e&&e.code)||(e&&e.message)||'오류')); });
+}
 function syncPush(){
   if(!fb||!window._fbdb||_applyingRemote) return;  // 원격 반영 중에는 다시 올리지 않음(에코 방지)
   // 쓰기는 로그인(관리자)한 경우에만 시도 — 열람자는 보안 규칙에 막히므로 불필요한 요청을 보내지 않는다.
@@ -1912,7 +1925,8 @@ function syncPush(){
   const db=window._fbdb;
   clearTimeout(_pushTimer);
   _pushTimer=setTimeout(()=>{
-    db.set(db.ref(fbdb,'/'),{roster:state.roster,months:monthsForRemote(),specialLog:state.specialLog||{},gradeLimits:state.gradeLimits||null,vacation:state.vacation||null,massGrades:state.massGrades||null,massPriority:state.massPriority||null,massCohorts:state.massCohorts||null,laundry:state.laundry||{},notices:state.notices||[],lastModified:state.lastModified||null}).catch(e=>console.warn('sync push failed',e));
+    const payload=JSON.parse(JSON.stringify({roster:state.roster,months:monthsForRemote(),specialLog:state.specialLog||{},gradeLimits:state.gradeLimits||null,vacation:state.vacation||null,massGrades:state.massGrades||null,massPriority:state.massPriority||null,massCohorts:state.massCohorts||null,laundry:state.laundry||{},notices:state.notices||[],lastModified:state.lastModified||null}));   /* undefined 값이 섞이면 Firebase가 전체 저장을 거부하므로 제거 */
+    db.set(db.ref(fbdb,'/'),payload).then(()=>{ window._lastPushErr=null; }).catch(e=>{ console.warn('sync push failed',e); window._lastPushErr=e; toast('서버 저장 실패: '+((e&&e.code)||(e&&e.message)||'알 수 없는 오류')+' — 새로고침 후 다시 시도하세요'); });
   },250); // 짧은 디바운스로 연속 저장 합치기
 }
 
@@ -3316,34 +3330,45 @@ function fmtLaundryDate(d){
   return `${Number(m[2])}월 ${Number(m[3])}일 (${wd})`;
 }
 $('#laundryBtn').onclick=()=>openLaundry(state.ym);
+const LAUNDRY_START='2027-01';   /* 다림질봉사표는 2027년 1월부터(이전 기록은 없는 것으로 봄) */
+function laundryQStart(yk){
+  if(!yk||yk<LAUNDRY_START) yk=LAUNDRY_START;
+  const [y,m]=yk.split('-').map(Number);
+  return ym(y, m-((m-1)%3));                 /* 1·4·7·10월 시작 3개월 묶음 */
+}
+function laundryAdd(yk,n){ const [y,m]=yk.split('-').map(Number); const t=(y*12+(m-1))+n; return ym(Math.floor(t/12), t%12+1); }
 window.openLaundry=function(yk){
-  yk=yk||state.ym;
-  const rec=(state.laundry&&state.laundry[yk])||null;
-  const [yy,mm]=yk.split('-').map(Number);
-  const prevYk=ym(mm===1?yy-1:yy, mm===1?12:mm-1);
-  const nextYk=ym(mm===12?yy+1:yy, mm===12?1:mm+1);
+  const q0=laundryQStart(yk||state.ym);
+  const months=[q0,laundryAdd(q0,1),laundryAdd(q0,2)];
+  const prevQ=laundryAdd(q0,-3), nextQ=laundryAdd(q0,3);
+  const [y0,m0]=q0.split('-').map(Number);
+  const canPrev=prevQ>=LAUNDRY_START;
   let h=`<div class="lnav">
-    <button class="tnav" onclick="openLaundry('${prevYk}')">‹</button>
-    <b>${laundryYmLabel(yk)}</b>
-    <button class="tnav" onclick="openLaundry('${nextYk}')">›</button></div>`;
-  if(!rec || ((!rec.wash||!rec.wash.length)&&(!rec.iron||!rec.iron.length))){
-    h+=`<div class="lempty">아직 이 달의 봉사표가 등록되지 않았습니다.</div>`;
-  } else {
-    if(rec.date||rec.time){
-      h+=`<div class="lwhen">★ ${[fmtLaundryDate(rec.date),rec.time].filter(Boolean).join(' ')} ★</div>`;
+    <button class="tnav" ${canPrev?`onclick="openLaundry('${prevQ}')"`:'disabled style="opacity:.3"'}>‹</button>
+    <b>${y0}년 ${m0}~${m0+2}월</b>
+    <button class="tnav" onclick="openLaundry('${nextQ}')">›</button></div>`;
+  months.forEach(yk=>{
+    const rec=(state.laundry&&state.laundry[yk])||null;
+    const [yy,mm]=yk.split('-').map(Number);
+    h+=`<div class="lmonth"><div class="lmhead"><span>${mm}월</span>`
+      + (state.isAdmin?`<button class="lmedit" onclick="editLaundry('${yk}')">✏ 편집</button>`:'')
+      + `</div>`;
+    if(!rec || ((!rec.wash||!rec.wash.length)&&(!rec.iron||!rec.iron.length)&&!rec.date&&!rec.time)){
+      h+=`<div class="lempty sm">아직 등록되지 않았습니다.</div>`;
+    } else {
+      if(rec.date||rec.time) h+=`<div class="lwhen">★ ${[fmtLaundryDate(rec.date),rec.time].filter(Boolean).join(' ')} ★</div>`;
+      if(rec.note) h+=`<div class="lnote">${escAsn(rec.note)}</div>`;
+      const block=(title,arr,cls)=>{
+        if(!arr||!arr.length) return '';
+        let b=`<div class="lblock ${cls}"><div class="lbtitle">${title}</div><div class="lnames">`;
+        arr.forEach(n=>{ if(n&&n.trim()) b+=`<span class="lname">${escAsn(n.trim())}</span>`; });
+        return b+`</div></div>`;
+      };
+      h+=block('세탁 봉사', rec.wash, 'wash');
+      h+=block('다림질 봉사', rec.iron, 'iron');
     }
-    const block=(title,arr,cls)=>{
-      if(!arr||!arr.length) return '';
-      let b=`<div class="lblock ${cls}"><div class="lbtitle">${title}</div><div class="lnames">`;
-      arr.forEach(n=>{ if(n&&n.trim()) b+=`<span class="lname">${n.trim()}</span>`; });
-      return b+`</div></div>`;
-    };
-    h+=block('세탁 봉사', rec.wash, 'wash');
-    h+=block('다림질 봉사', rec.iron, 'iron');
-  }
-  if(state.isAdmin){
-    h+=`<button class="btnfull" style="margin-top:14px" onclick="editLaundry('${yk}')">✏ 편집</button>`;
-  }
+    h+=`</div>`;
+  });
   openSheet('🧺 다림질봉사표', h);
 };
 window.editLaundry=function(yk){
@@ -3358,6 +3383,7 @@ window.editLaundry=function(yk){
       <div class="field"><label>날짜</label><input type="date" id="l_date" value="${isoDate}"></div>
       <div class="field"><label>시간</label><input id="l_time" value="${rec.time||''}" placeholder="예: 오후 2시"></div>
     </div>
+    <div class="field"><label>안내 문구 (선택)</label><input id="l_note" value="${escAsn(rec.note||'')}" placeholder="예: 설 연휴로 이번달만 둘째주 진행"></div>
     <div class="field"><label>세탁 봉사자 (한 줄에 한 명)</label>
       <textarea id="l_wash" rows="3" placeholder="김미경 아델라&#10;송수정 엘리사벳">${washTxt}</textarea></div>
     <div class="field"><label>다림질 봉사자 (한 줄에 한 명)</label>
@@ -3373,19 +3399,22 @@ window.saveLaundry=function(yk){
   const rec={
     date:$('#l_date').value.trim(),
     time:$('#l_time').value.trim(),
+    note:$('#l_note').value.trim(),
     wash:splitLines($('#l_wash').value),
     iron:splitLines($('#l_iron').value)
   };
   state.laundry=state.laundry||{};
   state.laundry[yk]=rec;
   addAdminLog(`다림질봉사표 — ${yk} 저장 (세탁 ${rec.wash.length}명, 다림질 ${rec.iron.length}명)`);
-  save(); openLaundry(yk); toast('저장했습니다');
+  save(); openLaundry(yk);
+  fbDirectWrite('laundry/'+yk, rec, '다림질봉사표를 저장했습니다');
 };
 window.deleteLaundry=function(yk){
   if(!confirm('이 달의 봉사표를 삭제할까요?'))return;
   if(state.laundry) delete state.laundry[yk];
   addAdminLog(`다림질봉사표 — ${yk} 삭제`);
-  save(); openLaundry(yk); toast('삭제했습니다');
+  save(); openLaundry(yk);
+  fbDirectWrite('laundry/'+yk, null, '삭제했습니다');
 };
 
 /* ===== 복사 배정 월 누적 횟수 표 ===== */
