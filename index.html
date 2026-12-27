@@ -596,7 +596,7 @@ th{background:#fbfcfd;font-weight:700;color:var(--sub);position:sticky;top:0}
 .pickedfirst{background:var(--ink)!important;color:#fff!important;border-radius:6px;padding:1px 6px;font-weight:800}
 .pickedfirst .nm{color:#fff!important}
 .role.pickedfirst .lbl{color:#cfd6e0!important}
-#autoBtn,#newMonthBtn{display:none!important}
+#autoBtn,#newMonthBtn,#vacBtn{display:none!important}
 .swapbox{background:#f4f2ee;border-radius:12px;padding:14px 16px;margin-bottom:14px;text-align:left}
 .swapbox .swl{font-size:15px;color:#7a2630}
 .swapbox .swl b{color:#7a2630;font-size:16px}
@@ -847,7 +847,7 @@ const FIREBASE_CONFIG = {
 /* ====================== STATE ====================== */
 const today=new Date();
 let state={
-  ym: ym(2026,6),
+  ym: (today.getDate()>=20 ? ym(today.getMonth()===11?today.getFullYear()+1:today.getFullYear(), today.getMonth()===11?1:today.getMonth()+2) : ym(today.getFullYear(),today.getMonth()+1)),   /* 기본: 이번 달(20일 이후엔 다음 달) */
   view:'schedule',
   mode: 'cal',
   isAdmin:false,
@@ -1092,9 +1092,25 @@ function fmtDateTime(ts){
   const p=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
+const APP_VERSION='2026.12.27-excel3';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
+/* 브라우저·GitHub Pages가 옛 파일을 보여 주면 최신 파일을 받아 자동으로 다시 연다(한 번만) */
+(function autoUpdate(){
+  try{
+    if(!/^https?:/.test(location.protocol)) return;
+    fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
+      const m=t&&t.match(/const APP_VERSION='([^']+)'/);
+      if(m && m[1]!==APP_VERSION){
+        const key='asn_reload_'+m[1];
+        if(sessionStorage.getItem(key)) return;
+        sessionStorage.setItem(key,'1');
+        location.replace(location.pathname+'?v='+encodeURIComponent(m[1]));
+      }
+    }).catch(()=>{});
+  }catch(e){}
+})();
 function updateLastMod(){
   const el=document.getElementById('lastMod');
-  if(el) el.textContent = state.lastModified ? `최종 수정 ${fmtDateTime(state.lastModified)}` : '';
+  if(el) el.textContent = (state.lastModified ? `최종 수정 ${fmtDateTime(state.lastModified)} · ` : '') + `앱 버전 ${APP_VERSION}`;
 }
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 
@@ -2139,7 +2155,7 @@ function renderCal(y,m,mo){
   const first=new Date(y,m-1,1).getDay();
   const last=new Date(y,m,0).getDate();
   const st=mo.updated?new Date(mo.updated):null;
-  const stamp=st?`${String(st.getFullYear()).slice(2)}.${st.getMonth()+1}.${st.getDate()}. 기준`:'';
+  const stamp=mo.stampText?escAsn(mo.stampText):(st?`${String(st.getFullYear()).slice(2)}.${st.getMonth()+1}.${st.getDate()}. 기준`:'');
   let h='<div class="calfit" id="calFit"><div class="calsheet" id="calSheet">';
   h+=`<div class="csttl"><span class="t">${y}년 ${m}월 복사 배정표</span><span class="d">${stamp}</span></div>`;
   h+='<table class="ctab"><thead><tr>'
@@ -2159,8 +2175,8 @@ function renderCal(y,m,mo){
       const day=mo.assign[d];
       let sp='';
       if(day){
-        const s=(day.masses||[]).filter(ms=>isSpecialMass(ms.title)).map(ms=>ms.title);
-        if(s.length) sp=`<span class="csp">${s.join(' · ')}</span>`;
+        const s=day.note?[day.note]:(day.masses||[]).filter(ms=>isSpecialMass(ms.title)).map(ms=>ms.title);
+        if(s.length) sp=`<span class="csp">${escAsn(s.join(' · '))}</span>`;
       }
       h+=`<td class="${wcls}${isToday?' today':''}"><div class="cdh"><span class="cdbox">${d}</span>${sp}</div>`;
       if(day) (day.masses||[]).forEach(ms=>{ h+=massBlock(ms,d); });
@@ -2347,7 +2363,7 @@ function renderList(y,m,mo){
     h+=`<div class="daycard"><div class="dh">
         <span class="dd">${m}/${d}</span>
         <span class="dw ${w===0?'sun':''}">(${WD[w]})</span>
-        <span class="lit">${lit.title||''}</span></div>`;
+        <span class="lit">${day&&day.note?escAsn(day.note):(lit.title||'')}</span></div>`;
     if(hasMass) day.masses.forEach(ms=>{
       const c=COLOR_NAME[ms.color]||COLOR_NAME['녹'];
       h+=`<div class="massrow"><div class="top">
@@ -4466,6 +4482,10 @@ function parseAsnGrid(rows){
   asnFindAnchors(rows).forEach(a=>anchors.push(a));
   if(!anchors.length){ toast('양식을 알아보지 못했습니다. \'양식 받기\'로 받은 파일을 쓰세요'); return; }
   const dateRows=[...new Set(anchors.map(a=>a.r))].sort((a,b)=>a-b);
+  /* 파일 제목의 'YYYY년 M월'을 찾아 그 달로 반영(화면에서 보고 있던 달과 달라도) */
+  let fileYm='';
+  for(const r of rows.slice(0,6)){ if(!r) continue; for(const v of r){ const mt=String(v==null?'':v).match(/(20\d{2})\s*년\s*(\d{1,2})\s*월/); if(mt){ fileYm=ym(Number(mt[1]),Number(mt[2])); break; } } if(fileYm) break; }
+  if(fileYm && fileYm!==state.ym && isAccessibleMonth(fileYm)){ state.ym=fileYm; renderSchedule(); }
   const [Y,M]=state.ym.split('-').map(Number);
   const lastDay=new Date(Y,M,0).getDate();
   const old=getMonth().assign||{};
@@ -4499,20 +4519,23 @@ function parseAsnGrid(rows){
       [...p.big,...p.small].forEach(n=>{ if(!roster.has(n)) unknown.add(n); });
       nameCnt+=p.big.length+p.small.length;
       return {id:prev&&prev.id?prev.id:uid(), time:p.time,
-              title:(prev&&prev.title)?prev.title:asnGuessTitle(a.d,p.time,dayLabel,i),
+              title:asnGuessTitle(a.d,p.time,dayLabel,i),
               color:p.color||(prev&&prev.color)||lit.color,
               big:p.big.length?p.big.slice():[''], small:p.small.length?p.small.slice():['']};
     }).sort((x,y)=>(x.time||'').localeCompare(y.time||''));
     massCnt+=masses.length;
-    assign[a.d]={masses,lit};
+    assign[a.d]={masses,lit}; if(dayLabel) assign[a.d].note=dayLabel;
   });
   if(!massCnt){ toast('엑셀에서 미사를 찾지 못했습니다'); return; }
-  window._pendingAsnReplace={assign,massCnt,nameCnt,days:Object.keys(assign).length};
+  let stampText='';
+  for(const r of rows.slice(0,4)){ if(!r) continue; for(const v of r){ const t=String(v==null?'':v).trim(); if(/기준/.test(t)&&t.length<30){ stampText=t; break; } } if(stampText) break; }
+  window._pendingAsnReplace={assign,massCnt,nameCnt,days:Object.keys(assign).length,stampText};
+  let wkCnt=0; Object.keys(assign).forEach(d=>{ const dw=new Date(Y,M-1,Number(d)).getDay(); if(dw>=1&&dw<=5) wkCnt+=assign[d].masses.length; });
   window._pendingAsn=null;
   const uk=[...unknown];
   const hadOld=Object.keys(old).length>0;
   openSheet('배정 업로드 확인',
-    `<div class="note">${Y}년 ${M}월 · 엑셀에서 <b>${Object.keys(assign).length}일, ${massCnt}개 미사</b>(이름 ${nameCnt}칸)를 읽었습니다.</div>
+    `<div class="note">${Y}년 ${M}월 · 엑셀에서 <b>${Object.keys(assign).length}일, ${massCnt}개 미사</b>(이름 ${nameCnt}칸)를 읽었습니다.<br>그중 평일(월~금) 미사 <b>${wkCnt}개</b> — 엑셀에 있는 미사는 모두 그대로 들어갑니다.</div>
      ${uk.length?`<div class="help" style="color:var(--danger)">⚠ 명단에 없는 이름 ${uk.length}개: ${uk.slice(0,20).map(escAsn).join(', ')}${uk.length>20?' …':''}<br>그대로 반영하면 이 이름들은 문자로 들어가고 누적 횟수에도 따로 잡힙니다(오타 확인 권장).</div>`:''}
      <div class="help" style="margin:6px 2px">${hadOld?`이 달의 <b>기존 배정을 모두 지우고</b> 엑셀 내용으로 <b>교체</b>합니다.`:`엑셀 내용으로 이 달 배정을 만듭니다.`} 누적 횟수는 바뀐 내용으로 다시 계산됩니다.</div>
      <button class="btnfull" onclick="confirmAsnUpload()">${hadOld?'교체하기':'반영하기'}</button>
@@ -4590,13 +4613,21 @@ window.confirmAsnUpload=function(){
   const rp=window._pendingAsnReplace;
   if(rp){   /* 달력 격자 업로드: 그 달 배정 전체 교체 */
     const mo=getMonth();
-    mo.assign=rp.assign; mo.updated=Date.now();
+    mo.assign=rp.assign; mo.updated=Date.now(); mo.source='excel'; mo.uploadedAt=Date.now(); mo.stampText=rp.stampText||'';
     if(typeof invalidateCountCache==='function') invalidateCountCache();
     if(typeof invalidateWarnCache==='function') invalidateWarnCache();
     const [y,m]=state.ym.split('-').map(Number);
     addAdminLog(`배정 엑셀 업로드(교체) — ${y}/${m} ${rp.days}일 ${rp.massCnt}개 미사`);
     window._pendingAsnReplace=null; _autoPending=false; _autoBackup=null;
     save(); closeSheet(); renderSchedule(); toast('엑셀 배정으로 이 달을 교체했습니다');
+    /* 디바운스 기다리지 않고 그 달 배정만 서버에 바로 덮어쓴다(업로드 파일 최우선) */
+    try{
+      if(fb && window._fbdb && (!window._fbauth || window._fbauth.currentUser)){
+        const db=window._fbdb, k=state.ym;
+        db.update(db.ref(fbdb,'months/'+k),{assign:mo.assign,updated:mo.updated,source:'excel',uploadedAt:mo.uploadedAt,stampText:mo.stampText})
+          .catch(e=>{ console.warn(e); toast('서버 저장 실패 — 로그인 상태를 확인하고 다시 업로드하세요'); });
+      }
+    }catch(e){ console.warn(e); }
     return;
   }
   const updates=window._pendingAsn||[]; const mo=getMonth();
