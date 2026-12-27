@@ -159,7 +159,23 @@ header{position:sticky;top:0;z-index:30;background:rgba(244,245,247,.92);
 .lxbs{display:flex;align-items:center;gap:4px}
 .lxnote{color:#777;font-size:11.5px;margin-top:2px}
 .lxnames{line-height:1.7}
-.lxn{display:inline-block;margin-right:10px;white-space:nowrap}
+.lxn{display:inline-block;margin:2px 6px 2px 0;white-space:nowrap;border:1px solid #d0d7de;background:#fff;border-radius:6px;padding:2px 7px;font-size:13px;cursor:pointer;color:#222}
+.lxn:active{background:#eef4ff}
+.lxhint{font-size:12px;color:#3355cc;margin:0 0 6px}
+.lrsrc{text-align:center;background:#f8f9fa;border:1px solid #e9ecef;border-radius:12px;padding:10px;margin-bottom:12px}
+.lrwhen{font-size:12.5px;color:#b4456b;font-weight:700}
+.lrname{font-size:18px;font-weight:800;margin-top:2px}
+.lrtabs{display:flex;gap:6px;margin-bottom:10px}
+.lrtabs button{flex:1;border:1px solid #d0d7de;background:#fff;border-radius:10px;padding:9px 4px;font-size:14px;font-weight:700;cursor:pointer;color:#555}
+.lrtabs button.on{background:#4c6ef5;border-color:#4c6ef5;color:#fff}
+.lrinput{width:100%;box-sizing:border-box;border:1px solid #d0d7de;border-radius:10px;padding:11px 12px;font-size:16px;margin-bottom:10px}
+.lrsub{font-size:12.5px;color:#666;margin-bottom:6px}
+.lrpick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.lrchip{border:1px solid #d0d7de;background:#fff;border-radius:8px;padding:6px 9px;font-size:13.5px;cursor:pointer}
+.lrchip b{color:#4c6ef5;margin-right:2px}
+.lrchip.on{background:#4c6ef5;border-color:#4c6ef5;color:#fff}
+.lrchip.on b{color:#fff}
+.lrfoot{text-align:center;font-size:12px;color:#888;margin-top:8px}
 .lx{color:#adb5bd}
 .lxb{border:1px solid #c9d8ff;background:#eef4ff;color:#3355cc;border-radius:6px;padding:2px 7px;font-size:11.5px;cursor:pointer}
 .lxb.ad{border-color:#dee2e6;background:#fff;color:#333}
@@ -1136,7 +1152,7 @@ function fmtDateTime(ts){
   const p=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-const APP_VERSION='2026.12.27-req1';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
+const APP_VERSION='2026.12.27-laundry6';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
 /* 브라우저·GitHub Pages가 옛 파일을 보여 주면 최신 파일을 받아 자동으로 다시 연다(한 번만) */
 (function autoUpdate(){
   try{
@@ -3409,8 +3425,9 @@ window.openLaundry=function(yk){
     <b>${y0}년 ${m0}~${m0+2}월</b>
     <button class="tnav" onclick="openLaundry('${nextQ}')">›</button></div>`;
   /* 엑셀처럼 세로로: 달마다 [월·일시] 머리줄 → 세탁 → 다림질 */
-  const cellNames=arr=>{ const a=(arr||[]).map(n=>(n||'').trim()).filter(Boolean); return a.length?a.map(n=>`<span class="lxn">${escAsn(n)}</span>`).join(''):'<span class="lx">-</span>'; };
-  h+='<table class="lxt"><tbody>';
+  const cellNames=(arr,yk,k)=>{ const items=(arr||[]).map((n,i)=>({n:(n||'').trim(),i})).filter(x=>x.n);
+    return items.length?items.map(x=>`<button class="lxn" onclick="openLaundryReq('${yk}','${k}',${x.i})">${escAsn(x.n)}</button>`).join(''):'<span class="lx">-</span>'; };
+  h+='<div class="lxhint">👆 이름을 누르면 변경 신청을 할 수 있어요</div><table class="lxt"><tbody>';
   months.forEach(yk=>{
     const r=(state.laundry&&state.laundry[yk])||{};
     let dl=r.date||''; const mt=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dl);
@@ -3420,11 +3437,10 @@ window.openLaundry=function(yk){
     const pend=laundryReqsAll().filter(x=>x.r.status==='wait'&&(x.r.lym===yk||x.r.tlym===yk)).length;
     h+=`<tr class="lxm"><th class="lxh">${laundryMLbl(yk)}</th><td><div class="lxmrow"><span class="lxwhen">${when||'<span class="lx">일시 미정</span>'}</span><span class="lxbs">`
       + (pend?`<span class="lxpend">대기 ${pend}</span>`:'')
-      + (has?`<button class="lxb" onclick="openLaundryReq('${yk}')">변경신청</button>`:'')
       + (state.isAdmin?`<button class="lxb ad" onclick="editLaundry('${yk}')">편집</button>`:'')
       + `</span></div>${r.note?`<div class="lxnote">${escAsn(r.note)}</div>`:''}</td></tr>`;
-    h+=`<tr><th class="lxh sub">세탁</th><td class="lxnames">${cellNames(r.wash)}</td></tr>`;
-    h+=`<tr><th class="lxh sub">다림질</th><td class="lxnames">${cellNames(r.iron)}</td></tr>`;
+    h+=`<tr><th class="lxh sub">세탁</th><td class="lxnames">${cellNames(r.wash,yk,'wash')}</td></tr>`;
+    h+=`<tr><th class="lxh sub">다림질</th><td class="lxnames">${cellNames(r.iron,yk,'iron')}</td></tr>`;
   });
   h+='</tbody></table>';
   const pendAll=laundryReqsAll().filter(x=>x.r.status==='wait'&&(months.includes(x.r.lym)||months.includes(x.r.tlym)));
@@ -3453,30 +3469,37 @@ function laundryReqDesc(r){
   if(r.mode==='swap') return `${laundryMLbl(r.lym)} ${laundryKindLbl(r.kind)} ${r.from} ↔ ${laundryMLbl(r.tlym)} ${laundryKindLbl(r.tkind)} ${r.tfrom} 맞교환`;
   return `${laundryMLbl(r.lym)} ${laundryKindLbl(r.kind)} ${r.from} → ${r.to} 변경`;
 }
-window.openLaundryReq=function(yk){
-  const ppl=laundryPeople(yk);
+window.openLaundryReq=function(yk,k,idx){
+  const rec=(state.laundry&&state.laundry[yk])||{};
+  const name=((rec[k]||[])[idx]||'').trim(); if(!name) return;
   const q0=laundryQStart(yk);
   const others=[q0,laundryAdd(q0,1),laundryAdd(q0,2)].filter(x=>x!==yk).flatMap(laundryPeople);
-  window._lrq={yk,ppl,others};
-  const opt=(arr)=>arr.map((p,ix)=>`<option value="${ix}">${laundryMLbl(p.yk)} ${laundryKindLbl(p.k)} — ${escAsn(p.n)}</option>`).join('');
-  let h=`<div class="help">봉사표의 어머니 이름은 명단에 없으므로 <b>이름을 직접 적어</b> 신청합니다. 임원(관리자)이 승인하면 봉사표에 반영됩니다.</div>
-    <div class="field"><label>바꿀 봉사자 (${laundryMLbl(yk)})</label><select id="lr_from">${opt(ppl)}</select></div>
-    <div class="field"><label>신청 종류</label>
-      <div class="lrmode"><label><input type="radio" name="lr_mode" value="change" checked onchange="lrMode()"> 다른 분이 대신</label>
-      ${others.length?`<label><input type="radio" name="lr_mode" value="swap" onchange="lrMode()"> 다른 달 봉사자와 맞교환</label>`:''}</div></div>
-    <div class="field" id="lr_toBox"><label>대신할 어머니 이름 (세례명 포함)</label><input id="lr_to" placeholder="예: 김미경 아델라"></div>
-    ${others.length?`<div class="field" id="lr_swapBox" style="display:none"><label>맞교환할 봉사자</label><select id="lr_swap">${opt(others)}</select></div>`:''}
-    <div class="field"><label>신청자 이름</label><input id="lr_by" value="${escAsn(state.userName||'')}" placeholder="예: 홍길동 엄마 / 김미경 아델라"></div>
-    <div class="field"><label>사유 (선택)</label><input id="lr_reason" placeholder="예: 그날 일정이 있어요"></div>
-    <div class="popbtns"><button class="btnfull ghost" style="flex:1" onclick="openLaundry('${yk}')">취소</button>
-      <button class="btnfull" style="flex:1" onclick="submitLaundryReq()">신청하기</button></div>`;
-  openSheet(`🔁 ${laundryMLbl(yk)} 세탁·다림질 변경 신청`, h);
+  window._lrq={src:{yk,k,i:idx,n:name},others,mode:'change',pick:null};
+  let dl=rec.date||''; const mt=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dl);
+  if(mt){ const dt=new Date(+mt[1],+mt[2]-1,+mt[3]); dl=`${+mt[2]}/${+mt[3]}(${WD[dt.getDay()]})`; } else dl=laundryMLbl(yk);
+  let h=`<div class="lrsrc"><div class="lrwhen">${escAsn(dl)} ${laundryKindLbl(k)} 봉사</div><div class="lrname">${escAsn(name)}</div></div>
+    <div class="lrtabs"><button id="lrt_change" class="on" onclick="lrTab('change')">다른 분이 대신</button>`
+    + (others.length?`<button id="lrt_swap" onclick="lrTab('swap')">다른 달과 바꾸기</button>`:'')
+    + `</div>
+    <div id="lrp_change"><input id="lr_to" class="lrinput" placeholder="대신할 분 이름 (예: 김미경 아델라)"></div>
+    <div id="lrp_swap" style="display:none"><div class="lrsub">바꿀 분을 눌러 주세요</div><div class="lrpick">`
+    + others.map((p,ix)=>`<button class="lrchip" data-ix="${ix}" onclick="lrPick(${ix})"><b>${laundryMLbl(p.yk)}</b> ${escAsn(p.n)}</button>`).join('')
+    + `</div></div>
+    <input id="lr_by" class="lrinput" value="${escAsn(state.userName||'')}" placeholder="신청하시는 분 이름">
+    <button class="btnfull" onclick="submitLaundryReq()">신청하기</button>
+    <div class="lrfoot">임원이 승인하면 봉사표에 반영됩니다.</div>`;
+  openSheet('🧺 봉사 변경 신청', h, {compact:true});
+  setTimeout(()=>{ const t=$('#lr_to'); if(t) t.focus(); },50);
 };
-window.lrMode=function(){
-  const m=(document.querySelector('input[name=lr_mode]:checked')||{}).value;
-  $('#lr_toBox').style.display=m==='swap'?'none':'';
-  const sb=$('#lr_swapBox'); if(sb) sb.style.display=m==='swap'?'':'none';
+window.lrTab=function(m){
+  window._lrq.mode=m;
+  ['change','swap'].forEach(x=>{ const b=$('#lrt_'+x); if(b) b.classList.toggle('on',x===m); const p=$('#lrp_'+x); if(p) p.style.display=x===m?'':'none'; });
 };
+window.lrPick=function(ix){
+  window._lrq.pick=ix;
+  document.querySelectorAll('.lrchip').forEach(b=>b.classList.toggle('on',Number(b.dataset.ix)===ix));
+};
+window.lrMode=function(){};
 function ensureMonthObj(k){
   if(!state.months[k]) state.months[k]={assign:{},updated:Date.now(),requests:[],logs:[],adminlogs:[],published:false};
   const mo=state.months[k];
@@ -3485,16 +3508,15 @@ function ensureMonthObj(k){
 }
 window.submitLaundryReq=function(){
   const L=window._lrq; if(!L) return;
-  const src=L.ppl[Number($('#lr_from').value)]; if(!src){ toast('바꿀 봉사자를 고르세요'); return; }
-  const mode=(document.querySelector('input[name=lr_mode]:checked')||{}).value||'change';
-  const by=$('#lr_by').value.trim(); if(!by){ toast('신청자 이름을 입력하세요'); return; }
-  const req={id:uid(),type:'laundry',mode,by,reason:$('#lr_reason').value.trim(),ts:Date.now(),status:'wait',
+  const src=L.src;
+  const by=$('#lr_by').value.trim(); if(!by){ toast('신청하시는 분 이름을 적어 주세요'); $('#lr_by').focus(); return; }
+  const req={id:uid(),type:'laundry',mode:L.mode,by,reason:'',ts:Date.now(),status:'wait',
              lym:src.yk,kind:src.k,idx:src.i,from:src.n};
-  if(mode==='swap'){
-    const t=L.others[Number($('#lr_swap').value)]; if(!t){ toast('맞교환할 봉사자를 고르세요'); return; }
+  if(L.mode==='swap'){
+    const t=L.others[L.pick]; if(!t){ toast('바꿀 분을 눌러 주세요'); return; }
     Object.assign(req,{tlym:t.yk,tkind:t.k,tidx:t.i,tfrom:t.n});
   } else {
-    const to=$('#lr_to').value.trim(); if(!to){ toast('대신할 어머니 이름을 입력하세요'); return; }
+    const to=$('#lr_to').value.trim(); if(!to){ toast('대신할 분 이름을 적어 주세요'); $('#lr_to').focus(); return; }
     req.to=to;
   }
   state.userName=by; try{ localStorage.setItem('asn_user',by); }catch(e){}
