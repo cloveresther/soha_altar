@@ -597,6 +597,17 @@ th{background:#fbfcfd;font-weight:700;color:var(--sub);position:sticky;top:0}
 .pickedfirst .nm{color:#fff!important}
 .role.pickedfirst .lbl{color:#cfd6e0!important}
 #autoBtn,#newMonthBtn,#vacBtn{display:none!important}
+.srchbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 12px}
+.srchbar .sbox{display:flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--brand,#5b5bd6);border-radius:12px;padding:6px 10px;flex:0 1 260px}
+.srchbar input{border:0;outline:0;font-size:16px;width:100%;background:transparent}
+.srchbar .sclr{border:0;background:#eee;border-radius:50%;width:22px;height:22px;cursor:pointer;font-size:12px;flex:none}
+.srchres{font-size:13px;color:#333;line-height:1.5}
+.srchres b{color:#c2410c}
+.srchres .chip{display:inline-block;background:#fff3bf;border:1px solid #f59f00;border-radius:8px;padding:1px 7px;margin:2px 3px 0 0;font-size:12.5px}
+.shit{background:#ffe066!important;color:#000!important;outline:2px solid #f08c00;border-radius:4px;font-weight:800!important;text-decoration:none!important}
+body.searching .ctab .nms > span:not(.shit), body.searching .roles .role:not(.shitrole){opacity:.3}
+body.searching td.shitday{box-shadow:inset 0 0 0 3px #f08c00;background:#fffbe6}
+body.searching .daycard:not(.shitday){opacity:.45}
 .swapbox{background:#f4f2ee;border-radius:12px;padding:14px 16px;margin-bottom:14px;text-align:left}
 .swapbox .swl{font-size:15px;color:#7a2630}
 .swapbox .swl b{color:#7a2630;font-size:16px}
@@ -675,6 +686,11 @@ th{background:#fbfcfd;font-weight:700;color:var(--sub);position:sticky;top:0}
     <div id="warnLegend" class="warnlegend" style="display:none"></div>
     <div class="laundrybar"><button class="laundrybtn" id="noticeBtn">📢 회장 공지사항</button><button class="laundrybtn" id="laundryBtn">🧺 다림질봉사표</button><span class="lbsp"></span><button class="laundrybtn" id="imgBtn">🖼 이미지</button><button class="laundrybtn" id="pdfBtn">📄 PDF</button><button class="laundrybtn admin-act" id="xlsBtn" style="display:none">📊 엑셀</button></div>
 
+    <div class="srchbar">
+      <div class="sbox">🔍<input id="srchInput" list="srchNames" placeholder="내 이름 검색 (예: 홍길동)" autocomplete="off"><button class="sclr" id="srchClr" title="지우기">✕</button></div>
+      <datalist id="srchNames"></datalist>
+      <div class="srchres" id="srchRes"></div>
+    </div>
     <div class="toolbar">
       <div class="seg">
         <button id="segCal" class="on">달력</button>
@@ -1092,7 +1108,7 @@ function fmtDateTime(ts){
   const p=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-const APP_VERSION='2026.12.27-excel3';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
+const APP_VERSION='2026.12.27-search1';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
 /* 브라우저·GitHub Pages가 옛 파일을 보여 주면 최신 파일을 받아 자동으로 다시 연다(한 번만) */
 (function autoUpdate(){
   try{
@@ -2076,6 +2092,7 @@ function renderSchedule(){
       legend.style.display='none';
     }
   }
+  renderSearchRes(y,m,mo);
   $('#segCal').classList.toggle('on',state.mode==='cal');
   $('#segList').classList.toggle('on',state.mode==='list');
   if(state.mode==='cal'){ $('#calView').style.display='block'; $('#listView').style.display='none'; renderCal(y,m,mo);}
@@ -2094,6 +2111,37 @@ function renderSchedule(){
   const pb=document.getElementById('pendingBar');
   if(pb) pb.style.display = _autoPending ? 'flex' : 'none';
 }
+/* ===== 이름 검색: 내 배정 자리 강조 ===== */
+function renderSearchRes(y,m,mo){
+  const res=document.getElementById('srchRes'), inp=document.getElementById('srchInput');
+  if(!res||!inp) return;
+  if(document.activeElement!==inp) inp.value=state.search||'';
+  const dl=document.getElementById('srchNames');
+  if(dl){ const names=[...new Set((state.roster||[]).map(p=>p.name))]; const html=names.map(n=>`<option value="${escAsn(n)}">`).join(''); if(dl._h!==html){ dl.innerHTML=html; dl._h=html; } }
+  const q=srchQ();
+  document.body.classList.toggle('searching',!!q);
+  if(!q){ res.innerHTML=''; return; }
+  const hits=[];
+  Object.keys(mo.assign||{}).map(Number).sort((a,b)=>a-b).forEach(d=>{
+    ((mo.assign[d]||{}).masses||[]).forEach(ms=>{
+      ['big','small'].forEach(k=>(ms[k]||[]).forEach(n=>{ if(srchHit(n)) hits.push({d,time:ms.time,k,n}); }));
+    });
+  });
+  if(!hits.length){ res.innerHTML=`<b>${escAsn(state.search)}</b> — ${m}월에 배정된 자리가 없습니다.`; return; }
+  const multi=new Set(hits.map(h=>h.n)).size>1;
+  res.innerHTML=`<b>${escAsn(state.search)}</b> ${m}월 <b>${hits.length}회</b> `+hits.map(h=>{
+    const w=WD[new Date(y,m-1,h.d).getDay()];
+    return `<span class="chip">${m}/${h.d}(${w}) ${h.time} ${h.k==='big'?'대':'소'}${multi?' '+escAsn(h.n):''}</span>`;
+  }).join('');
+}
+(function bindSearch(){
+  const inp=document.getElementById('srchInput'), clr=document.getElementById('srchClr');
+  if(!inp) return;
+  try{ state.search=localStorage.getItem('asn_search')||''; }catch(e){ state.search=''; }
+  let t=null;
+  inp.addEventListener('input',()=>{ clearTimeout(t); t=setTimeout(()=>{ state.search=inp.value.trim(); try{localStorage.setItem('asn_search',state.search);}catch(e){} renderSchedule(); },150); });
+  clr.addEventListener('click',()=>{ inp.value=''; state.search=''; try{localStorage.removeItem('asn_search');}catch(e){} renderSchedule(); inp.focus(); });
+})();
 /* ===== 달력(엑셀 격자형) =====
    설계폭 CAL_W(980px)로 그린 뒤 fitCal()이 화면폭에 맞춰 축소한다.
    이미지가 아니라 실제 글자라 확대해도 깨지지 않는다. */
@@ -2178,7 +2226,8 @@ function renderCal(y,m,mo){
         const s=day.note?[day.note]:(day.masses||[]).filter(ms=>isSpecialMass(ms.title)).map(ms=>ms.title);
         if(s.length) sp=`<span class="csp">${escAsn(s.join(' · '))}</span>`;
       }
-      h+=`<td class="${wcls}${isToday?' today':''}"><div class="cdh"><span class="cdbox">${d}</span>${sp}</div>`;
+      const dayHit=day&&(day.masses||[]).some(ms=>[...(ms.big||[]),...(ms.small||[])].some(srchHit));
+      h+=`<td class="${wcls}${isToday?' today':''}${dayHit?' shitday':''}"><div class="cdh"><span class="cdbox">${d}</span>${sp}</div>`;
       if(day) (day.masses||[]).forEach(ms=>{ h+=massBlock(ms,d); });
       if(state.isAdmin && !pickMode) h+=`<button class="addmass" onclick="addMass(${d})">＋ 미사</button>`;
       h+='</td>';
@@ -2284,6 +2333,8 @@ function vacDupNames(){
   const set=new Set(Object.keys(cnt).filter(n=>cnt[n]>=2));
   _vacDupCache=set; _vacDupKey=yk; return set;
 }
+function srchQ(){ return (state.search||'').replace(/\s/g,''); }
+function srchHit(n){ const q=srchQ(); return !!(q && n && String(n).replace(/\s/g,'').includes(q)); }
 function nameSpan(n,d,mid,k,i,showRole){
   if(!n){
     // 선택 모드(맞교환 두 번째 단계)에서는 빈자리도 탭 가능
@@ -2311,7 +2362,7 @@ function nameSpan(n,d,mid,k,i,showRole){
       }
     }
   }
-  const cls=[chg?'chg':'', first?'pickedfirst':'', pickMode?'tapn':'', warn].filter(Boolean).join(' ');
+  const cls=[chg?'chg':'', first?'pickedfirst':'', pickMode?'tapn':'', warn, srchHit(n)?'shit':''].filter(Boolean).join(' ');
   const tap = pickMode? `onclick="event.stopPropagation();pickName(${d},'${mid}','${k}',${i})"`:'';
   const role = k==='big'?'대':'소';
   const prefix = showRole? `<span class="rolep">${role}</span>` : '';
@@ -2360,7 +2411,8 @@ function renderList(y,m,mo){
     if(!hasMass && !(state.isAdmin && !pickMode)) continue;
     const date=new Date(y,m-1,d); const w=date.getDay();
     const lit=litColor(date);
-    h+=`<div class="daycard"><div class="dh">
+    const dayHit=hasMass&&day.masses.some(ms=>[...(ms.big||[]),...(ms.small||[])].some(srchHit));
+    h+=`<div class="daycard${dayHit?' shitday':''}"><div class="dh">
         <span class="dd">${m}/${d}</span>
         <span class="dw ${w===0?'sun':''}">(${WD[w]})</span>
         <span class="lit">${day&&day.note?escAsn(day.note):(lit.title||'')}</span></div>`;
@@ -2397,7 +2449,8 @@ function renderList(y,m,mo){
           }
         }
         const titleAttr = title? ` title="${title}"` : '';
-        return `<span class="role ${first?'pickedfirst':''}" ${tap}><span class="lbl">${lbl}</span><span class="nm ${chg?'chg':''} ${warn}"${titleAttr}>${n}</span></span>`;};
+        const hit=srchHit(n);
+        return `<span class="role ${first?'pickedfirst':''} ${hit?'shitrole':''}" ${tap}><span class="lbl">${lbl}</span><span class="nm ${chg?'chg':''} ${warn} ${hit?'shit':''}"${titleAttr}>${n}</span></span>`;};
       // 대축일은 자리를 넉넉히 잡아두므로 목록에서도 빈자리는 숨긴다(선택 모드 제외)
       const compactF = isFeastMass(ms.title) && !pickMode;
       ms.big.forEach((n,i)=>{ if(compactF && !n) return; h+=slot(n,'대','big',i); });
