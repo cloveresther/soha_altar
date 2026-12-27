@@ -598,10 +598,13 @@ th{background:#fbfcfd;font-weight:700;color:var(--sub);position:sticky;top:0}
 .role.pickedfirst .lbl{color:#cfd6e0!important}
 #autoBtn,#newMonthBtn,#vacBtn{display:none!important}
 .srchbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 12px}
-.srchbar .sbox{display:flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--brand,#5b5bd6);border-radius:12px;padding:6px 10px;flex:0 1 260px}
-.srchbar input{border:0;outline:0;font-size:16px;width:100%;background:transparent}
-.srchbar .sclr{border:0;background:#eee;border-radius:50%;width:22px;height:22px;cursor:pointer;font-size:12px;flex:none}
-.srchres{font-size:13px;color:#333;line-height:1.5}
+.toolbar .sbox{display:flex;align-items:center;gap:4px;background:#fff;border:1.5px solid var(--brand,#5b5bd6);border-radius:10px;padding:0 6px 0 8px;flex:0 1 150px;font-size:12px}
+.toolbar .sbox input{border:0;outline:0;font-size:16px;width:100%;min-width:0;background:transparent;transform:scale(.8125);transform-origin:left center;width:123%;margin-right:-23%}
+.toolbar .sbox input::-webkit-calendar-picker-indicator{display:none!important}
+.toolbar .sbox .sclr{border:0;background:#eee;border-radius:50%;width:18px;height:18px;cursor:pointer;font-size:10px;flex:none;padding:0}
+.srchres{font-size:13px;color:#333;line-height:1.5;margin:-6px 0 12px}
+.srchres:empty{display:none}
+.toolbar .sbox{height:32px;box-sizing:border-box;min-width:120px}
 .srchres b{color:#c2410c}
 .srchres .chip{display:inline-block;background:#fff3bf;border:1px solid #f59f00;border-radius:8px;padding:1px 7px;margin:2px 3px 0 0;font-size:12.5px}
 .shit{background:#ffe066!important;color:#000!important;outline:2px solid #f08c00;border-radius:4px;font-weight:800!important;text-decoration:none!important}
@@ -686,16 +689,13 @@ body.searching .daycard:not(.shitday){opacity:.45}
     <div id="warnLegend" class="warnlegend" style="display:none"></div>
     <div class="laundrybar"><button class="laundrybtn" id="noticeBtn">📢 회장 공지사항</button><button class="laundrybtn" id="laundryBtn">🧺 다림질봉사표</button><span class="lbsp"></span><button class="laundrybtn" id="imgBtn">🖼 이미지</button><button class="laundrybtn" id="pdfBtn">📄 PDF</button><button class="laundrybtn admin-act" id="xlsBtn" style="display:none">📊 엑셀</button></div>
 
-    <div class="srchbar">
-      <div class="sbox">🔍<input id="srchInput" list="srchNames" placeholder="내 이름 검색 (예: 홍길동)" autocomplete="off"><button class="sclr" id="srchClr" title="지우기">✕</button></div>
-      <datalist id="srchNames"></datalist>
-      <div class="srchres" id="srchRes"></div>
-    </div>
     <div class="toolbar">
       <div class="seg">
         <button id="segCal" class="on">달력</button>
         <button id="segList">목록</button>
       </div>
+      <div class="sbox">🔍<input id="srchInput" list="srchNames" placeholder="이름 검색" autocomplete="off"><button class="sclr" id="srchClr" title="지우기">✕</button></div>
+      <datalist id="srchNames"></datalist>
       <div class="sp"></div>
       <button class="tbtn primary" id="swapBtn">맞교환 신청</button>
       <button class="tbtn primary" id="subBtn">대타 신청</button>
@@ -709,6 +709,7 @@ body.searching .daycard:not(.shitday){opacity:.45}
       </label>
       <button class="tbtn admin-act published" id="publishBtn" style="display:none">✅ 배포됨 (취소)</button>
     </div>
+    <div class="srchres" id="srchRes"></div>
 
     <div class="schedule-layout">
       <div class="schedule-main">
@@ -1108,7 +1109,7 @@ function fmtDateTime(ts){
   const p=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-const APP_VERSION='2026.12.27-search1';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
+const APP_VERSION='2026.12.27-search3';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
 /* 브라우저·GitHub Pages가 옛 파일을 보여 주면 최신 파일을 받아 자동으로 다시 연다(한 번만) */
 (function autoUpdate(){
   try{
