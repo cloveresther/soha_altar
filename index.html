@@ -86,6 +86,12 @@ header{position:sticky;top:0;z-index:30;background:rgba(244,245,247,.92);
 /* Month bar */
 .monthbar{display:flex;align-items:center;gap:8px;margin:16px 0 6px}
 .monthbar h1{font-size:22px;margin:0;font-weight:800;letter-spacing:-.5px}
+.monthbar .helpbtn{margin-left:auto;border:1px solid var(--line);background:var(--card);color:#4a5563;font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.hlp h4{margin:16px 0 6px;font-size:15px;color:#1d2a44}
+.hlp h4:first-child{margin-top:0}
+.hlp ol,.hlp ul{margin:0;padding-left:20px;font-size:13.5px;line-height:1.7;color:#333}
+.hlp p{margin:0;font-size:13.5px;line-height:1.65;color:#333}
+.hlp .tip{background:#fff8e6;border:1px solid #f1d9a6;border-radius:10px;padding:9px 11px;font-size:13px;margin-top:14px;color:#6b4e12}
 .monthbar .nav{width:34px;height:34px;border-radius:10px;background:var(--card);border:1px solid var(--line);
   display:grid;place-items:center;font-size:16px;font-weight:700}
 .updated{font-size:12px;color:var(--sub);margin:0 0 12px}
@@ -219,6 +225,8 @@ header{position:sticky;top:0;z-index:30;background:rgba(244,245,247,.92);
 .ntnew{display:inline-block;background:#e11d48;color:#fff;font-size:9px;font-weight:800;line-height:1;padding:2px 5px;border-radius:6px;letter-spacing:.5px;vertical-align:middle}
 .ntea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;line-height:1.5;padding:8px;border:1px solid var(--line);border-radius:8px;resize:vertical}
 .ntedrow{display:flex;gap:8px;margin-top:8px}
+.ntimgs{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.ntimgs img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#f4f1ea}
 .ntedrow button{flex:1;padding:7px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
 .ntedrow button.save{background:#2563eb;color:#fff;border-color:#2563eb}
 #noticeBtn{position:relative}
@@ -768,6 +776,7 @@ body.searching .daycard:not(.shitday){opacity:.45}
       <button class="nav" id="prevM">‹</button>
       <h1 id="monthTitle">2026년 6월</h1>
       <button class="nav" id="nextM">›</button>
+      <button class="helpbtn" id="helpBtn" onclick="openHelp()">❔ 사용법</button>
     </div>
     <p class="updated" id="updatedAt">최종 변경: 6월 24일 17:35</p>
     <div id="pubBanner" class="pubbanner" style="display:none"></div>
@@ -1194,7 +1203,7 @@ function fmtDateTime(ts){
   const p=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-const APP_VERSION='2026.12.27-font2';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
+const APP_VERSION='2026.12.27-help1';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
 /* 브라우저·GitHub Pages가 옛 파일을 보여 주면 최신 파일을 받아 자동으로 다시 연다(한 번만) */
 (function autoUpdate(){
   try{
@@ -3494,6 +3503,30 @@ window.refreshNoticeBadge=function(){
   }
 };
 $('#noticeBtn').onclick=()=>openNotices();
+/* 사용법: 지금 화면 그대로의 설명 */
+window.openHelp=function(){
+  openSheet('❔ 사용법', `<div class="hlp">
+  <h4>📅 배정표 보기</h4>
+  <ul><li><b>‹ ›</b> 버튼으로 달을 넘기고, <b>달력 / 목록</b>으로 보는 방식을 바꿔요.</li>
+  <li><b>🔍 이름 검색</b>에 아이 이름을 넣으면 배정된 자리가 <b>노랗게</b> 표시되고, 아래에 이번 달 날짜가 정리돼요. 넣은 이름은 휴대폰에 기억돼요.</li></ul>
+  <h4>🔁 맞교환 신청</h4>
+  <ol><li><b>맞교환</b> 버튼을 눌러요.</li>
+  <li>달력에서 <b>우리 아이 날짜 칸</b>을 누르고, 크게 뜬 이름 중 우리 아이를 골라요.</li>
+  <li><b>바꿀 상대의 날짜 칸</b>을 누르고 상대 이름을 골라요.</li>
+  <li>신청자 이름을 적고 <b>신청하기</b>. 임원이 승인하면 배정표에 반영돼요.</li></ol>
+  <h4>🙋 대타 신청</h4>
+  <p><b>대타</b> 버튼 → 날짜 칸 → 못 나오는 아이 → 대신할 학생을 고르고 신청해요.</p>
+  <h4>📋 신청 현황</h4>
+  <p>아래 <b>신청</b> 탭에서 '승인 대기 · 승인됨'을 확인해요. 승인 전에는 <b>신청 취소</b>도 할 수 있어요.</p>
+  <h4>🧺 다림질봉사표</h4>
+  <p>3개월씩 보여요. 봉사자 <b>이름을 누르면</b> 변경 신청을 할 수 있어요(다른 분이 대신 / 다른 달과 바꾸기). 임원이 승인하면 반영돼요.</p>
+  <h4>📢 회장 공지사항</h4>
+  <p>새 공지가 있으면 <b>NEW</b>가 붙어요. 카드뉴스 같은 이미지는 눌러서 크게 볼 수 있어요.</p>
+  <h4>🖼 이미지 · PDF</h4>
+  <p>배정표를 사진이나 PDF로 저장해요.</p>
+  <div class="tip">💡 휴대폰에서는 화면을 손으로 확대하지 않아도 돼요. 맞교환·대타 중에 <b>날짜 칸</b>을 누르면 이름이 크게 떠요.</div>
+  </div>`, {compact:true});
+};
 window.openNotices=function(){
   const seen=noticeSeenTs();
   const list=(state.notices||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
@@ -3501,6 +3534,9 @@ window.openNotices=function(){
   if(state.isAdmin){
     h+=`<div class="field"><label>새 공지 작성</label>
       <textarea id="nt_new" rows="3" placeholder="공지 내용을 입력하세요"></textarea></div>
+      <div class="field"><label>이미지 (선택 · 카드뉴스 등)</label>
+      <textarea id="nt_imgs" rows="3" placeholder="GitHub에 올린 이미지 경로를 한 줄에 하나씩&#10;예) notice/2027-01/1.jpg"></textarea>
+      <div class="help">적은 순서대로 공지에 이미지가 나옵니다.</div></div>
       <button class="btnfull" onclick="addNotice()">＋ 공지 등록</button>
       <div style="height:14px"></div>`;
   }
@@ -3513,13 +3549,15 @@ window.openNotices=function(){
       const isNew=eff>seen;
       const when=fmtNoticeDate(n.ts)+(n.editedTs?` <span style="font-weight:600">(수정됨 ${fmtNoticeDate(n.editedTs)})</span>`:'');
       const safe=(n.text||'').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+      const imgs=noticeImgs(n.images);
+      const imgHtml=imgs.length?`<div class="ntimgs">${imgs.map((u,i)=>`<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="공지 이미지 ${i+1}" loading="lazy"></a>`).join('')}</div>`:'';
       const adminBtns=state.isAdmin?`<div class="ntbtns">
           <button class="ntedit-btn" onclick="startEditNotice(${n.ts})">수정</button>
           <button class="ntdel" onclick="deleteNotice(${n.ts})">삭제</button>
         </div>`:'';
       h+=`<div class="ntitem" id="nt_${n.ts}">
         <div class="ntmeta">${when}${isNew?' <span class="ntnew">NEW</span>':''}${adminBtns}</div>
-        <div class="nttext" id="nttext_${n.ts}">${safe}</div>
+        <div class="nttext" id="nttext_${n.ts}">${safe}</div>${imgHtml}
       </div>`;
     });
     h+=`</div>`;
@@ -3530,6 +3568,12 @@ window.openNotices=function(){
   if(latest>seen) setNoticeSeen(latest);
   refreshNoticeBadge();
 };
+/* 공지 이미지 경로: 같은 사이트의 상대 경로나 https 주소만 허용 */
+function noticeImgs(v){
+  const arr=Array.isArray(v)?v:String(v||'').split('\n');
+  return arr.map(x=>String(x||'').trim()).filter(x=>x && (/^https:\/\//i.test(x) || /^[\w\-./가-힣]+$/.test(x)) && !/^\/\//.test(x) && !x.includes('..'))
+    .map(x=>x.replace(/"/g,'%22'));
+}
 function fmtNoticeDate(ts){
   if(!ts) return '';
   const d=new Date(ts);
@@ -3537,10 +3581,12 @@ function fmtNoticeDate(ts){
 }
 window.addNotice=function(){
   const txt=($('#nt_new').value||'').trim();
-  if(!txt){toast('공지 내용을 입력하세요');return;}
+  const images=noticeImgs(($('#nt_imgs')||{}).value||'');
+  if(!txt&&!images.length){toast('공지 내용을 입력하세요');return;}
   state.notices=state.notices||[];
   const ts=Date.now();
-  state.notices.unshift({ts:ts, text:txt});
+  const rec={ts:ts, text:txt}; if(images.length) rec.images=images;
+  state.notices.unshift(rec);
   addAdminLog(`회장 공지사항 등록`);
   setNoticeSeen(ts); /* 작성자 본인은 읽음 처리 */
   save(); openNotices(); toast('공지를 등록했습니다');
@@ -3551,19 +3597,24 @@ window.startEditNotice=function(ts){
   const box=$('#nttext_'+ts); if(!box) return;
   const cur=(n.text||'');
   box.innerHTML=`<textarea class="ntea" id="ntea_${ts}" rows="4"></textarea>
+    <div class="help" style="margin:6px 0 4px">이미지 경로 (한 줄에 하나)</div>
+    <textarea class="ntea" id="nteaimg_${ts}" rows="3"></textarea>
     <div class="ntedrow">
       <button class="save" onclick="saveEditNotice(${ts})">저장</button>
       <button onclick="openNotices()">취소</button>
     </div>`;
   const ta=$('#ntea_'+ts); ta.value=cur; ta.focus();
+  const ti=$('#nteaimg_'+ts); if(ti) ti.value=noticeImgs(n.images).join('\n');
 };
 /* 수정 저장 */
 window.saveEditNotice=function(ts){
   const ta=$('#ntea_'+ts); if(!ta) return;
   const txt=(ta.value||'').trim();
-  if(!txt){toast('공지 내용을 입력하세요');return;}
+  const images=noticeImgs(($('#nteaimg_'+ts)||{}).value||'');
+  if(!txt&&!images.length){toast('공지 내용을 입력하세요');return;}
   const n=(state.notices||[]).find(x=>x.ts===ts); if(!n) return;
   n.text=txt; n.editedTs=Date.now();
+  if(images.length) n.images=images; else delete n.images;
   addAdminLog(`회장 공지사항 수정`);
   setNoticeSeen(n.editedTs); /* 수정한 본인은 읽음 처리 */
   save(); openNotices(); toast('공지를 수정했습니다');
