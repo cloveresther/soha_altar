@@ -149,6 +149,22 @@ header{position:sticky;top:0;z-index:30;background:rgba(244,245,247,.92);
 .lmedit{border:1px solid var(--line);background:#f8f9fa;border-radius:8px;padding:3px 9px;font-size:12px;cursor:pointer}
 .lempty.sm{padding:8px 4px 12px;font-size:13px}
 .lmbtns{display:flex;gap:6px}
+.lxt{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
+.lxt th,.lxt td{white-space:normal;border:1px solid #bfc5cc;padding:6px 8px;vertical-align:middle;text-align:left}
+.lxt th.lxh{background:#f1f3f5;width:58px;text-align:center;font-weight:700;font-size:12.5px}
+.lxt tr.lxm th.lxh{background:#e2e6ea;font-size:14px;font-weight:800}
+.lxt tr.lxm td{background:#f8f9fa}
+.lxmrow{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.lxwhen{font-weight:800;color:#b4456b}
+.lxbs{display:flex;align-items:center;gap:4px}
+.lxnote{color:#777;font-size:11.5px;margin-top:2px}
+.lxnames{line-height:1.7}
+.lxn{display:inline-block;margin-right:10px;white-space:nowrap}
+.lx{color:#adb5bd}
+.lxb{border:1px solid #c9d8ff;background:#eef4ff;color:#3355cc;border-radius:6px;padding:2px 7px;font-size:11.5px;cursor:pointer}
+.lxb.ad{border-color:#dee2e6;background:#fff;color:#333}
+.lxpend{font-size:11px;color:#b9731a;font-weight:700}
+.lxpendlist{font-size:12px;color:#b9731a;background:#fff4e2;border-radius:8px;padding:6px 8px;margin-top:8px}
 .lmedit.req{background:#eef4ff;border-color:#c9d8ff;color:#3355cc}
 .lpend{font-size:12px;color:#b9731a;background:#fff4e2;border-radius:8px;padding:5px 8px;margin:-2px 0 10px}
 .lrmode{display:flex;flex-direction:column;gap:6px;font-size:14px}
@@ -1119,7 +1135,7 @@ function fmtDateTime(ts){
   const p=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-const APP_VERSION='2026.12.27-laundry3';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
+const APP_VERSION='2026.12.27-laundry5';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
 /* 브라우저·GitHub Pages가 옛 파일을 보여 주면 최신 파일을 받아 자동으로 다시 연다(한 번만) */
 (function autoUpdate(){
   try{
@@ -3364,32 +3380,27 @@ window.openLaundry=function(yk){
     <button class="tnav" ${canPrev?`onclick="openLaundry('${prevQ}')"`:'disabled style="opacity:.3"'}>‹</button>
     <b>${y0}년 ${m0}~${m0+2}월</b>
     <button class="tnav" onclick="openLaundry('${nextQ}')">›</button></div>`;
+  /* 엑셀처럼 세로로: 달마다 [월·일시] 머리줄 → 세탁 → 다림질 */
+  const cellNames=arr=>{ const a=(arr||[]).map(n=>(n||'').trim()).filter(Boolean); return a.length?a.map(n=>`<span class="lxn">${escAsn(n)}</span>`).join(''):'<span class="lx">-</span>'; };
+  h+='<table class="lxt"><tbody>';
   months.forEach(yk=>{
-    const rec=(state.laundry&&state.laundry[yk])||null;
-    const [yy,mm]=yk.split('-').map(Number);
-    const hasPeople=rec&&((rec.wash||[]).length||(rec.iron||[]).length);
-    h+=`<div class="lmonth"><div class="lmhead"><span>${mm}월</span><span class="lmbtns">`
-      + (hasPeople?`<button class="lmedit req" onclick="openLaundryReq('${yk}')">🔁 변경 신청</button>`:'')
-      + (state.isAdmin?`<button class="lmedit" onclick="editLaundry('${yk}')">✏ 편집</button>`:'')
-      + `</span></div>`;
-    const pend=laundryReqsAll().filter(x=>x.r.status==='wait'&&(x.r.lym===yk||x.r.tlym===yk));
-    if(pend.length) h+=`<div class="lpend">승인 대기 ${pend.length}건: `+pend.map(x=>escAsn(laundryReqDesc(x.r))).join(' / ')+`</div>`;
-    if(!rec || ((!rec.wash||!rec.wash.length)&&(!rec.iron||!rec.iron.length)&&!rec.date&&!rec.time)){
-      h+=`<div class="lempty sm">아직 등록되지 않았습니다.</div>`;
-    } else {
-      if(rec.date||rec.time) h+=`<div class="lwhen">★ ${[fmtLaundryDate(rec.date),rec.time].filter(Boolean).join(' ')} ★</div>`;
-      if(rec.note) h+=`<div class="lnote">${escAsn(rec.note)}</div>`;
-      const block=(title,arr,cls)=>{
-        if(!arr||!arr.length) return '';
-        let b=`<div class="lblock ${cls}"><div class="lbtitle">${title}</div><div class="lnames">`;
-        arr.forEach(n=>{ if(n&&n.trim()) b+=`<span class="lname">${escAsn(n.trim())}</span>`; });
-        return b+`</div></div>`;
-      };
-      h+=block('세탁 봉사', rec.wash, 'wash');
-      h+=block('다림질 봉사', rec.iron, 'iron');
-    }
-    h+=`</div>`;
+    const r=(state.laundry&&state.laundry[yk])||{};
+    let dl=r.date||''; const mt=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dl);
+    if(mt){ const dt=new Date(+mt[1],+mt[2]-1,+mt[3]); dl=`${+mt[2]}/${+mt[3]}(${WD[dt.getDay()]})`; }
+    const when=[dl,r.time].filter(Boolean).map(escAsn).join(' ');
+    const has=(r.wash||[]).length||(r.iron||[]).length;
+    const pend=laundryReqsAll().filter(x=>x.r.status==='wait'&&(x.r.lym===yk||x.r.tlym===yk)).length;
+    h+=`<tr class="lxm"><th class="lxh">${laundryMLbl(yk)}</th><td><div class="lxmrow"><span class="lxwhen">${when||'<span class="lx">일시 미정</span>'}</span><span class="lxbs">`
+      + (pend?`<span class="lxpend">대기 ${pend}</span>`:'')
+      + (has?`<button class="lxb" onclick="openLaundryReq('${yk}')">변경신청</button>`:'')
+      + (state.isAdmin?`<button class="lxb ad" onclick="editLaundry('${yk}')">편집</button>`:'')
+      + `</span></div>${r.note?`<div class="lxnote">${escAsn(r.note)}</div>`:''}</td></tr>`;
+    h+=`<tr><th class="lxh sub">세탁</th><td class="lxnames">${cellNames(r.wash)}</td></tr>`;
+    h+=`<tr><th class="lxh sub">다림질</th><td class="lxnames">${cellNames(r.iron)}</td></tr>`;
   });
+  h+='</tbody></table>';
+  const pendAll=laundryReqsAll().filter(x=>x.r.status==='wait'&&(months.includes(x.r.lym)||months.includes(x.r.tlym)));
+  if(pendAll.length) h+=`<div class="lxpendlist">승인 대기: `+pendAll.map(x=>escAsn(laundryReqDesc(x.r))).join(' / ')+`</div>`;
   openSheet('🧺 다림질봉사표', h);
 };
 /* ===== 세탁·다림질 변경/맞교환 신청 (어머니 이름 직접 입력 → 임원 승인 시 반영) ===== */
