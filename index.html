@@ -1194,7 +1194,7 @@ function fmtDateTime(ts){
   const p=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-const APP_VERSION='2026.12.27-tone2';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
+const APP_VERSION='2026.12.27-zoom1';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
 /* 브라우저·GitHub Pages가 옛 파일을 보여 주면 최신 파일을 받아 자동으로 다시 연다(한 번만) */
 (function autoUpdate(){
   try{
@@ -2511,7 +2511,7 @@ function renderList(y,m,mo){
     h+=`<div class="daycard${dayHit?' shitday':''}"><div class="dh">
         <span class="dd">${m}/${d}</span>
         <span class="dw ${w===0?'sun':''}">(${WD[w]})</span>
-        <span class="lit">${day&&day.note?escAsn(day.note):(lit.title||'')}</span></div>`;
+        <span class="lit">${day&&day.note?escAsn(day.note):''}</span></div>`;
     if(hasMass) day.masses.forEach(ms=>{
       const c=COLOR_NAME[ms.color]||COLOR_NAME['녹'];
       h+=`<div class="massrow"><div class="top">
@@ -2568,11 +2568,32 @@ function openSheet(title,bodyHtml,opts){
   sheet.className='sheet' + (opts.compact?' sheet-compact':'');
   sheet.innerHTML=`<div class="sh"><h3>${title}</h3><button class="x" onclick="closeSheet()">✕</button></div><div class="sbody">${bodyHtml}</div>`;
   $('#scrim').classList.add('show');
+  fitScrim();
 }
 function closeSheet(){
   const sheet=$('#sheet');
   sheet.className='sheet';
   $('#scrim').classList.remove('show');
+  fitScrim(true);
+}
+/* 휴대폰에서 손으로 확대한 상태여도 팝업은 원래 크기로, 지금 보고 있는 화면 안에 띄운다 */
+function fitScrim(reset){
+  const sc=document.getElementById('scrim'); if(!sc) return;
+  const vv=window.visualViewport;
+  if(reset || !vv || vv.scale<=1.02 || !sc.classList.contains('show')){
+    ['left','top','right','bottom','width','height','transform','transformOrigin'].forEach(k=>sc.style[k]='');
+    return;
+  }
+  const z=vv.scale;
+  sc.style.right='auto'; sc.style.bottom='auto';
+  sc.style.left=vv.offsetLeft+'px'; sc.style.top=vv.offsetTop+'px';
+  sc.style.width=(vv.width*z)+'px'; sc.style.height=(vv.height*z)+'px';
+  sc.style.transformOrigin='0 0'; sc.style.transform=`scale(${1/z})`;
+}
+if(window.visualViewport){
+  const f=()=>{ const sc=document.getElementById('scrim'); if(sc&&sc.classList.contains('show')) fitScrim(); };
+  window.visualViewport.addEventListener('resize',f);
+  window.visualViewport.addEventListener('scroll',f);
 }
 $('#scrim').addEventListener('click',e=>{
   if(e.target!==$('#scrim')) return;
@@ -4938,6 +4959,8 @@ function parseAsnGrid(rows){
     }
     if(!parsed.length) return;
     parsed.forEach(p=>{ if(p.note && !p.big.length && !p.small.length) p.big=[p.note]; });
+    const dayColor=(parsed.find(p=>p.color)||{}).color||'';   /* 색 표시가 빠진 미사는 같은 날 엑셀 색을 따른다 */
+    parsed.forEach(p=>{ if(!p.color) p.color=dayColor; });
     const dayLabel=String((rows[a.r]||[])[a.c+1]==null?'':(rows[a.r]||[])[a.c+1]).trim();
     const oldMasses=((old[a.d]||{}).masses)||[]; const usedOld=new Set();
     const lit=litColor(new Date(Y,M-1,a.d));
@@ -4949,11 +4972,11 @@ function parseAsnGrid(rows){
       nameCnt+=p.big.length+p.small.length;
       return {id:prev&&prev.id?prev.id:uid(), time:p.time,
               title:asnGuessTitle(a.d,p.time,dayLabel,i),
-              color:p.color||(prev&&prev.color)||lit.color,
+              color:p.color||'녹',
               big:p.big.length?p.big.slice():[''], small:p.small.length?p.small.slice():['']};
     }).sort((x,y)=>(x.time||'').localeCompare(y.time||''));
     massCnt+=masses.length;
-    assign[a.d]={masses,lit}; if(dayLabel) assign[a.d].note=dayLabel;
+    assign[a.d]={masses}; if(dayLabel) assign[a.d].note=dayLabel;
   });
   if(!massCnt){ toast('엑셀에서 미사를 찾지 못했습니다'); return; }
   let stampText='';
