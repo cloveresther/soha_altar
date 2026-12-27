@@ -333,6 +333,10 @@ table.ctab{width:100%;border-collapse:collapse;table-layout:fixed}
   background:#e6e6e6;font-size:11px;font-weight:700;color:#222}
 .ctab td.sun .cdbox{background:#fbe2d5}
 .ctab td.sat .cdbox{background:#d9e2f3}
+.dnbtn{flex:none;border:1px solid #d5d9de;background:#fff;color:#6b7280;border-radius:5px;font-size:10px;line-height:1;padding:2px 4px;cursor:pointer;margin-left:auto}
+.cdh .csp+.dnbtn{margin-left:0}
+.dnpre{display:flex;flex-wrap:wrap;gap:6px}
+.dnpre button{border:1px solid #d0d7de;background:#fff;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
 .csp{flex:1;min-width:0;font-size:11px;font-weight:700;color:#9a6fa8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ctab .mass{background:none;border:none;border-radius:0;padding:0;margin-top:4px;line-height:1.34;cursor:pointer}
 .ctab .mtime .rlbl{font-size:12px;font-weight:700;color:#111;letter-spacing:-.4px;width:36px}
@@ -1214,7 +1218,7 @@ function fmtDateTime(ts){
   const p=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-const APP_VERSION='2026.12.27-notice2';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
+const APP_VERSION='2026.12.27-note1';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
 /* 브라우저·GitHub Pages가 옛 파일을 보여 주면 최신 파일을 받아 자동으로 다시 연다(한 번만) */
 (function autoUpdate(){
   try{
@@ -2234,6 +2238,33 @@ function renderSchedule(){
   const pb=document.getElementById('pendingBar');
   if(pb) pb.style.display = _autoPending ? 'flex' : 'none';
 }
+/* ===== 날짜 메모(성시간·성모신심 등): 엑셀이 기본, 관리자가 앱에서 직접 쓰거나 고칠 수 있음 ===== */
+window.editDayNote=function(d){
+  const mo=getMonth(); const day=mo.assign[d]||{};
+  const [y,m]=state.ym.split('-').map(Number);
+  const presets=['성시간','성모신심','찬미미사','대축일','방학미사'];
+  openSheet(`${m}월 ${d}일(${WD[new Date(y,m-1,d).getDay()]}) 메모`, `
+    <div class="field"><label>달력 날짜 옆에 보일 문구</label>
+      <input id="dn_text" class="lrinput" value="${escAsn(day.note||'')}" placeholder="예: 성시간, 성모신심, 입단식" maxlength="40"></div>
+    <div class="dnpre">${presets.map(p=>`<button type="button" onclick="document.getElementById('dn_text').value='${p}'">${p}</button>`).join('')}</div>
+    <div class="help" style="margin:8px 2px 12px">엑셀을 다시 업로드하면 그 달 메모는 엑셀 내용으로 바뀝니다.</div>
+    <div class="popbtns"><button class="btnfull ghost" style="flex:1" onclick="saveDayNote(${d},'')">메모 지우기</button>
+    <button class="btnfull" style="flex:1" onclick="saveDayNote(${d})">저장</button></div>`, {compact:true});
+  setTimeout(()=>{ const t=$('#dn_text'); if(t) t.focus(); },50);
+};
+window.saveDayNote=function(d,forced){
+  if(!confirmEditPublished()) return;
+  const mo=getMonth();
+  const txt=(forced!==undefined?forced:($('#dn_text').value||'')).trim();
+  if(!mo.assign[d]) mo.assign[d]={masses:[]};
+  const old=mo.assign[d].note||'';
+  if(txt) mo.assign[d].note=txt; else delete mo.assign[d].note;
+  if(old===txt){ closeSheet(); return; }
+  mo.updated=Date.now();
+  const [y,m]=state.ym.split('-').map(Number);
+  addAdminLog(`날짜 메모 — ${m}/${d} ${old||'(없음)'} → ${txt||'(지움)'}`);
+  save(); closeSheet(); renderSchedule(); toast(txt?'메모를 저장했습니다':'메모를 지웠습니다');
+};
 /* ===== 이름 검색: 내 배정 자리 강조 ===== */
 function renderSearchRes(y,m,mo){
   const res=document.getElementById('srchRes'), inp=document.getElementById('srchInput');
@@ -2351,7 +2382,7 @@ function renderCal(y,m,mo){
       }
       const dayHit=day&&(day.masses||[]).some(ms=>[...(ms.big||[]),...(ms.small||[])].some(srchHit));
       const pdClick=(pickMode&&day&&(day.masses||[]).length)?` onclick="pickDay(${d})" style="cursor:pointer"`:'';
-      h+=`<td class="${wcls}${isToday?' today':''}${dayHit?' shitday':''}${pdClick?' pdcell':''}"${pdClick}><div class="cdh"><span class="cdbox">${d}</span>${sp}</div>`;
+      h+=`<td class="${wcls}${isToday?' today':''}${dayHit?' shitday':''}${pdClick?' pdcell':''}"${pdClick}><div class="cdh"><span class="cdbox">${d}</span>${sp}${state.isAdmin&&!pickMode?`<button class="dnbtn" onclick="event.stopPropagation();editDayNote(${d})" title="날짜 메모 쓰기" aria-label="${d}일 메모 쓰기">✎</button>`:''}</div>`;
       if(day) (day.masses||[]).forEach(ms=>{ h+=massBlock(ms,d); });
       if(state.isAdmin && !pickMode) h+=`<button class="addmass" onclick="addMass(${d})">＋ 미사</button>`;
       h+='</td>';
@@ -2539,7 +2570,7 @@ function renderList(y,m,mo){
     h+=`<div class="daycard${dayHit?' shitday':''}"><div class="dh">
         <span class="dd">${m}/${d}</span>
         <span class="dw ${w===0?'sun':''}">(${WD[w]})</span>
-        <span class="lit">${day&&day.note?escAsn(day.note):''}</span></div>`;
+        <span class="lit">${day&&day.note?escAsn(day.note):''}</span>${state.isAdmin?`<button class="dnbtn" onclick="editDayNote(${d})" aria-label="${d}일 메모 쓰기">✎ 메모</button>`:''}</div>`;
     if(hasMass) day.masses.forEach(ms=>{
       const c=COLOR_NAME[ms.color]||COLOR_NAME['녹'];
       h+=`<div class="massrow"><div class="top">
@@ -5604,12 +5635,18 @@ async function captureSchedule(opts){
   clone.style.transform='none'; clone.style.zoom='1'; clone.style.width=CAL_W+'px';
   clone.querySelectorAll('button,.addmass,.addrow,.delrow').forEach(el=>el.remove());
   clone.querySelectorAll('.today').forEach(el=>el.classList.remove('today'));
+  /* 저장본은 배포용: 맞교환 표시(붉은 글씨)·경고·검색 강조 없이 모든 이름을 같은 모양으로 */
+  const PLAIN=['chg','shit','shitday','warnbad','warnweek','warnrun','pickedfirst','tapn','pdcell'];
+  clone.querySelectorAll('*').forEach(el=>{ PLAIN.forEach(c=>el.classList.remove(c)); if(el.hasAttribute('title')&&el.closest('.nms')) el.removeAttribute('title'); el.removeAttribute('onclick'); });
   wrap.appendChild(clone);
+  const hadSearch=document.body.classList.contains('searching');
+  document.body.classList.remove('searching');
   document.body.appendChild(wrap);
   try{
     const canvas=await html2canvas(wrap,{scale: wide?3:2.5, backgroundColor:'#ffffff', useCORS:true});
     return canvas;
   } finally {
+    if(hadSearch) document.body.classList.add('searching');
     document.body.removeChild(wrap);
     // 화면을 원래 모드로 복구(목록을 보고 있었다면 다시 목록으로)
     renderSchedule();
