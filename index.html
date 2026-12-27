@@ -226,7 +226,18 @@ header{position:sticky;top:0;z-index:30;background:rgba(244,245,247,.92);
 .ntea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;line-height:1.5;padding:8px;border:1px solid var(--line);border-radius:8px;resize:vertical}
 .ntedrow{display:flex;gap:8px;margin-top:8px}
 .ntimgs{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-.ntimgs img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#f4f1ea}
+.ntimgs img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#f4f1ea;cursor:zoom-in}
+.ntimgs img.ntload{aspect-ratio:4/5}
+.nie{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.niet{position:relative;width:86px}
+.niet img{display:block;width:86px;height:108px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#f4f1ea}
+.nien{position:absolute;top:4px;left:4px;background:#1d2a44;color:#fff;font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px}
+.nieb{display:flex;justify-content:center;gap:4px;margin-top:4px}
+.nieb button{border:1px solid var(--line);background:#fff;border-radius:6px;font-size:11px;padding:2px 6px;cursor:pointer}
+.nieadd{width:86px;height:108px;border:1.5px dashed #b9c0ca;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12.5px;font-weight:700;color:#4a5563;cursor:pointer;background:#fafbfc}
+.ntzoom{position:fixed;inset:0;z-index:90;background:rgba(10,14,24,.92);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:16px}
+.ntzoom img{max-width:100%;height:auto;border-radius:6px}
+.ntzx{position:fixed;top:12px;right:14px;color:#fff;background:rgba(255,255,255,.18);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700}
 .ntedrow button{flex:1;padding:7px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
 .ntedrow button.save{background:#2563eb;color:#fff;border-color:#2563eb}
 #noticeBtn{position:relative}
@@ -1203,7 +1214,7 @@ function fmtDateTime(ts){
   const p=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-const APP_VERSION='2026.12.27-help1';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
+const APP_VERSION='2026.12.27-notice2';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
 /* 브라우저·GitHub Pages가 옛 파일을 보여 주면 최신 파일을 받아 자동으로 다시 연다(한 번만) */
 (function autoUpdate(){
   try{
@@ -1929,16 +1940,19 @@ async function initFirebase(){
     // 운영 DB는 이미 데이터가 있어 이 블록에 들어오지 않는다. 만약의 권한 오류에도 앱이 죽지 않도록 방어.
     const rootRef=db.ref(fbdb,'/');
     try{
-      const snap=await db.get(rootRef);
-      if(!snap.exists()){
-        await db.set(rootRef,{roster:state.roster, months:monthsForRemote(), specialLog:state.specialLog||{}, gradeLimits:state.gradeLimits||null, vacation:state.vacation||null, massGrades:state.massGrades||null, massPriority:state.massPriority||null, massCohorts:state.massCohorts||null, laundry:state.laundry||{}, notices:state.notices||[], lastModified:state.lastModified||null});
+      const snap=await db.get(db.ref(fbdb,'roster'));
+      const snap2=snap.exists()?snap:await db.get(db.ref(fbdb,'months'));
+      if(!snap.exists() && !snap2.exists()){
+        await db.update(rootRef,{roster:state.roster, months:monthsForRemote(), specialLog:state.specialLog||{}, gradeLimits:state.gradeLimits||null, vacation:state.vacation||null, massGrades:state.massGrades||null, massPriority:state.massPriority||null, massCohorts:state.massCohorts||null, laundry:state.laundry||{}, notices:state.notices||[], lastModified:state.lastModified||null});
       }
     }catch(e){ console.warn('초기 시드 주입 건너뜀(권한 없음 또는 이미 존재):', e&&e.code); }
 
     // 실시간 수신: 다른 기기/사용자의 변경을 즉시 반영
-    db.onValue(rootRef,snap=>{
-      const v=snap.val();
-      if(!v) return;
+    const SYNC_KEYS=['roster','months','specialLog','gradeLimits','vacation','massGrades','massPriority','massCohorts','laundry','notices','lastModified'];
+    const _remote={}; const _got=new Set(); let _applyT=null;
+    const applyRemote=()=>{
+      const v=_remote;
+      if(!v.roster && !v.months) return;
       _applyingRemote=true;
       if(v.roster) state.roster=v.roster;
       state.months = v.months || {};
@@ -1987,7 +2001,12 @@ async function initFirebase(){
       render();
       if(window.refreshNoticeBadge) refreshNoticeBadge();
       if(seedNeedsPush) syncPush(); // DB에 누적 시드가 없던 경우 한 번 업로드
-    });
+    };
+    SYNC_KEYS.forEach(k=>db.onValue(db.ref(fbdb,k),snap=>{
+      _remote[k]=snap.val(); _got.add(k);
+      if(_got.size<SYNC_KEYS.length) return;
+      clearTimeout(_applyT); _applyT=setTimeout(applyRemote,30);
+    }));
     // 연결 상태 표시
     const connRef=db.ref(fbdb,'.info/connected');
     db.onValue(connRef,s=>{
@@ -2015,7 +2034,7 @@ function syncPush(){
   clearTimeout(_pushTimer);
   _pushTimer=setTimeout(()=>{
     const payload=JSON.parse(JSON.stringify({roster:state.roster,months:monthsForRemote(),specialLog:state.specialLog||{},gradeLimits:state.gradeLimits||null,vacation:state.vacation||null,massGrades:state.massGrades||null,massPriority:state.massPriority||null,massCohorts:state.massCohorts||null,laundry:state.laundry||{},notices:state.notices||[],lastModified:state.lastModified||null}));   /* undefined 값이 섞이면 Firebase가 전체 저장을 거부하므로 제거 */
-    db.set(db.ref(fbdb,'/'),payload).then(()=>{ window._lastPushErr=null; }).catch(e=>{ console.warn('sync push failed',e); window._lastPushErr=e; toast('서버 저장 실패: '+((e&&e.code)||(e&&e.message)||'알 수 없는 오류')+' — 새로고침 후 다시 시도하세요'); });
+    db.update(db.ref(fbdb,'/'),payload).then(()=>{ window._lastPushErr=null; }).catch(e=>{ console.warn('sync push failed',e); window._lastPushErr=e; toast('서버 저장 실패: '+((e&&e.code)||(e&&e.message)||'알 수 없는 오류')+' — 새로고침 후 다시 시도하세요'); });
   },250); // 짧은 디바운스로 연속 저장 합치기
 }
 
@@ -3535,8 +3554,7 @@ window.openNotices=function(){
     h+=`<div class="field"><label>새 공지 작성</label>
       <textarea id="nt_new" rows="3" placeholder="공지 내용을 입력하세요"></textarea></div>
       <div class="field"><label>이미지 (선택 · 카드뉴스 등)</label>
-      <textarea id="nt_imgs" rows="3" placeholder="GitHub에 올린 이미지 경로를 한 줄에 하나씩&#10;예) notice/2027-01/1.jpg"></textarea>
-      <div class="help">적은 순서대로 공지에 이미지가 나옵니다.</div></div>
+      <div id="ntimged_new"></div></div>
       <button class="btnfull" onclick="addNotice()">＋ 공지 등록</button>
       <div style="height:14px"></div>`;
   }
@@ -3550,7 +3568,9 @@ window.openNotices=function(){
       const when=fmtNoticeDate(n.ts)+(n.editedTs?` <span style="font-weight:600">(수정됨 ${fmtNoticeDate(n.editedTs)})</span>`:'');
       const safe=(n.text||'').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
       const imgs=noticeImgs(n.images);
-      const imgHtml=imgs.length?`<div class="ntimgs">${imgs.map((u,i)=>`<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="공지 이미지 ${i+1}" loading="lazy"></a>`).join('')}</div>`:'';
+      const imgHtml=imgs.length?`<div class="ntimgs">${imgs.map((u,i)=>u.startsWith('db:')
+          ?`<img data-nimg="${u.slice(3)}" alt="공지 이미지 ${i+1}" onclick="ntZoom(this)" class="ntload">`
+          :`<img src="${u}" alt="공지 이미지 ${i+1}" loading="lazy" onclick="ntZoom(this)">`).join('')}</div>`:'';
       const adminBtns=state.isAdmin?`<div class="ntbtns">
           <button class="ntedit-btn" onclick="startEditNotice(${n.ts})">수정</button>
           <button class="ntdel" onclick="deleteNotice(${n.ts})">삭제</button>
@@ -3563,15 +3583,103 @@ window.openNotices=function(){
     h+=`</div>`;
   }
   openSheet('📢 회장 공지사항', h);
+  if(state.isAdmin){ window._ntImgs=window._ntImgs||{}; if(!window._ntImgs.new) window._ntImgs.new=[]; renderImgEditor('new'); }
+  loadNoticeImgs();
   /* 목록을 연 시점에 "가장 최신 공지 시각"까지 읽은 것으로 처리 */
   const latest=(state.notices||[]).reduce((m,n)=>Math.max(m,(n.editedTs||n.ts||0)),0);
   if(latest>seen) setNoticeSeen(latest);
   refreshNoticeBadge();
 };
+/* ===== 공지 이미지: 앱에서 바로 올리기 =====
+   사진은 줄여서(가로 1080px, JPG) 서버의 noticeImages/<id> 에 따로 저장하고, 공지에는 'db:<id>'만 적는다.
+   배정 데이터와 따로 두어 평소 접속할 때는 받지 않고, 공지를 열 때만 불러온다. */
+const _nimgCache={};
+function ntSignedIn(){ return !!(fbReady() && window._fbauth && window._fbauth.currentUser); }
+function putNoticeImg(id,data){
+  if(fbReady()){
+    if(!ntSignedIn()) return Promise.reject({code:'관리자 로그인이 필요합니다'});
+    return window._fbdb.set(window._fbdb.ref(fbdb,'noticeImages/'+id),data).then(()=>{ _nimgCache[id]=data; });
+  }
+  try{ localStorage.setItem('asn_nimg_'+id,data); _nimgCache[id]=data; return Promise.resolve(); }catch(e){ return Promise.reject(e); }
+}
+function getNoticeImg(id){
+  if(_nimgCache[id]) return Promise.resolve(_nimgCache[id]);
+  if(fbReady()) return window._fbdb.get(window._fbdb.ref(fbdb,'noticeImages/'+id)).then(sn=>{ const v=sn.val(); if(v) _nimgCache[id]=v; return v; });
+  return Promise.resolve(localStorage.getItem('asn_nimg_'+id));
+}
+function delNoticeImg(id){
+  delete _nimgCache[id];
+  if(fbReady()){ if(ntSignedIn()) window._fbdb.set(window._fbdb.ref(fbdb,'noticeImages/'+id),null).catch(()=>{}); }
+  else { try{ localStorage.removeItem('asn_nimg_'+id); }catch(e){} }
+}
+function loadNoticeImgs(){
+  document.querySelectorAll('img[data-nimg]').forEach(img=>{
+    const id=img.dataset.nimg;
+    getNoticeImg(id).then(v=>{ if(v){ img.src=v; img.classList.remove('ntload'); } else img.alt='이미지를 불러오지 못했습니다'; }).catch(()=>{ img.alt='이미지를 불러오지 못했습니다'; });
+  });
+}
+function shrinkImage(file){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file); const im=new Image();
+    im.onload=()=>{ const W=Math.min(1080,im.naturalWidth), H=Math.round(im.naturalHeight*W/im.naturalWidth);
+      const c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d');
+      g.fillStyle='#fff'; g.fillRect(0,0,W,H); g.drawImage(im,0,0,W,H); URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg',0.82)); };
+    im.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error('이미지를 읽지 못했습니다')); };
+    im.src=url;
+  });
+}
+function renderImgEditor(key){
+  const box=document.getElementById('ntimged_'+key); if(!box) return;
+  const items=window._ntImgs[key]||[];
+  let h='<div class="nie">';
+  items.forEach((it,i)=>{
+    const src=it.dataUrl||(it.ref&&!it.ref.startsWith('db:')?it.ref:'');
+    const dbid=it.ref&&it.ref.startsWith('db:')?it.ref.slice(3):'';
+    h+=`<div class="niet"><span class="nien">${i+1}</span><img ${src?`src="${src}"`:`data-nimg="${dbid}"`} alt="">
+      <div class="nieb">${i>0?`<button type="button" onclick="ntImgMove('${key}',${i},-1)" aria-label="앞으로">◀</button>`:''}<button type="button" onclick="ntImgDel('${key}',${i})" aria-label="빼기">✕</button>${i<items.length-1?`<button type="button" onclick="ntImgMove('${key}',${i},1)" aria-label="뒤로">▶</button>`:''}</div></div>`;
+  });
+  h+=`<label class="nieadd">＋ 사진 추가<input type="file" accept="image/*" multiple style="display:none" onchange="ntImgAdd(this,'${key}')"></label></div>
+    <div class="help">여러 장을 한 번에 고를 수 있어요. 파일 이름 순서(1, 2, 3…)로 놓이고, ◀ ▶로 순서를 바꿀 수 있어요.</div>`;
+  box.innerHTML=h;
+  loadNoticeImgs();
+}
+window.ntImgAdd=async function(input,key){
+  const files=[...(input.files||[])].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  input.value='';
+  if(!files.length) return;
+  toast('사진을 준비하는 중…');
+  for(const f of files){ try{ window._ntImgs[key].push({dataUrl:await shrinkImage(f)}); }catch(e){ toast(f.name+': '+e.message); } }
+  renderImgEditor(key);
+};
+window.ntImgDel=function(key,i){ window._ntImgs[key].splice(i,1); renderImgEditor(key); };
+window.ntImgMove=function(key,i,d){ const a=window._ntImgs[key]; const j=i+d; if(j<0||j>=a.length) return; [a[i],a[j]]=[a[j],a[i]]; renderImgEditor(key); };
+/* 새 사진은 서버에 올리고, 공지에 넣을 참조 목록을 돌려준다. 실패하면 null */
+async function saveImgItems(items){
+  const out=[];
+  const fresh=items.filter(it=>it.dataUrl).length;
+  if(fresh) toast(`사진 ${fresh}장을 올리는 중…`);
+  for(const it of items){
+    if(it.dataUrl){
+      const id=uid();
+      try{ await putNoticeImg(id,it.dataUrl); }catch(e){ toast('사진 올리기 실패: '+((e&&e.code)||(e&&e.message)||'오류')); return null; }
+      delete it.dataUrl; it.ref='db:'+id;
+    }
+    if(it.ref) out.push(it.ref);
+  }
+  return out;
+}
+window.ntZoom=function(img){
+  if(!img.src) return;
+  let z=document.getElementById('ntZoom');
+  if(!z){ z=document.createElement('div'); z.id='ntZoom'; z.className='ntzoom'; z.onclick=()=>{ z.style.display='none'; }; document.body.appendChild(z); }
+  z.innerHTML=`<img src="${img.src}" alt="${(img.alt||'').replace(/"/g,'')}"><span class="ntzx">✕ 닫기</span>`;
+  z.style.display='flex';
+};
 /* 공지 이미지 경로: 같은 사이트의 상대 경로나 https 주소만 허용 */
 function noticeImgs(v){
   const arr=Array.isArray(v)?v:String(v||'').split('\n');
-  return arr.map(x=>String(x||'').trim()).filter(x=>x && (/^https:\/\//i.test(x) || /^[\w\-./가-힣]+$/.test(x)) && !/^\/\//.test(x) && !x.includes('..'))
+  return arr.map(x=>String(x||'').trim()).filter(x=>x && (/^db:[\w-]+$/.test(x) || /^https:\/\//i.test(x) || /^[\w\-./가-힣]+$/.test(x)) && !/^\/\//.test(x) && !x.includes('..'))
     .map(x=>x.replace(/"/g,'%22'));
 }
 function fmtNoticeDate(ts){
@@ -3579,10 +3687,12 @@ function fmtNoticeDate(ts){
   const d=new Date(ts);
   return `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`;
 }
-window.addNotice=function(){
+window.addNotice=async function(){
   const txt=($('#nt_new').value||'').trim();
-  const images=noticeImgs(($('#nt_imgs')||{}).value||'');
-  if(!txt&&!images.length){toast('공지 내용을 입력하세요');return;}
+  const items=(window._ntImgs&&window._ntImgs.new)||[];
+  if(!txt&&!items.length){toast('공지 내용을 입력하세요');return;}
+  const images=await saveImgItems(items); if(images===null) return;
+  window._ntImgs.new=[];
   state.notices=state.notices||[];
   const ts=Date.now();
   const rec={ts:ts, text:txt}; if(images.length) rec.images=images;
@@ -3597,22 +3707,26 @@ window.startEditNotice=function(ts){
   const box=$('#nttext_'+ts); if(!box) return;
   const cur=(n.text||'');
   box.innerHTML=`<textarea class="ntea" id="ntea_${ts}" rows="4"></textarea>
-    <div class="help" style="margin:6px 0 4px">이미지 경로 (한 줄에 하나)</div>
-    <textarea class="ntea" id="nteaimg_${ts}" rows="3"></textarea>
+    <div class="help" style="margin:6px 0 4px">이미지</div>
+    <div id="ntimged_e${ts}"></div>
     <div class="ntedrow">
       <button class="save" onclick="saveEditNotice(${ts})">저장</button>
       <button onclick="openNotices()">취소</button>
     </div>`;
   const ta=$('#ntea_'+ts); ta.value=cur; ta.focus();
-  const ti=$('#nteaimg_'+ts); if(ti) ti.value=noticeImgs(n.images).join('\n');
+  window._ntImgs=window._ntImgs||{};
+  window._ntImgs['e'+ts]=noticeImgs(n.images).map(r=>({ref:r}));
+  renderImgEditor('e'+ts);
 };
 /* 수정 저장 */
-window.saveEditNotice=function(ts){
+window.saveEditNotice=async function(ts){
   const ta=$('#ntea_'+ts); if(!ta) return;
   const txt=(ta.value||'').trim();
-  const images=noticeImgs(($('#nteaimg_'+ts)||{}).value||'');
-  if(!txt&&!images.length){toast('공지 내용을 입력하세요');return;}
+  const items=(window._ntImgs&&window._ntImgs['e'+ts])||[];
+  if(!txt&&!items.length){toast('공지 내용을 입력하세요');return;}
   const n=(state.notices||[]).find(x=>x.ts===ts); if(!n) return;
+  const images=await saveImgItems(items); if(images===null) return;
+  noticeImgs(n.images).filter(r=>r.startsWith('db:')&&!images.includes(r)).forEach(r=>delNoticeImg(r.slice(3)));
   n.text=txt; n.editedTs=Date.now();
   if(images.length) n.images=images; else delete n.images;
   addAdminLog(`회장 공지사항 수정`);
@@ -3621,6 +3735,8 @@ window.saveEditNotice=function(ts){
 };
 window.deleteNotice=function(ts){
   if(!confirm('이 공지를 삭제할까요?'))return;
+  const del=(state.notices||[]).find(n=>n.ts===ts);
+  if(del) noticeImgs(del.images).filter(r=>r.startsWith('db:')).forEach(r=>delNoticeImg(r.slice(3)));
   state.notices=(state.notices||[]).filter(n=>n.ts!==ts);
   addAdminLog(`회장 공지사항 삭제`);
   save(); openNotices(); toast('삭제했습니다');
