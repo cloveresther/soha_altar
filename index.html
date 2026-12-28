@@ -769,22 +769,25 @@ body.searching .daycard:not(.shitday){opacity:.45}
   .calsheet{transform:none!important;zoom:1!important;width:100%!important}
   .ctab td{height:auto!important;break-inside:avoid}
 }
-/* PDF 캡처(공지문)용: 칸이 넓어진 만큼 셀 안 글자도 키워 가독성 확보. 화면 UI에는 영향 없음(pdfcap은 PDF 캡처 때만 부여) */
-.pdfcap .calhead{margin-bottom:5px}
-.pdfcap .calhead div{font-size:21px;font-weight:800;padding:9px 0}
-.pdfcap .cell{padding:5px 7px;border-radius:8px}
-.pdfcap .cell .dnum{font-size:19px;font-weight:800}
-.pdfcap .cell .dhead{gap:8px}
-.pdfcap .cell .dttl{font-size:16px;line-height:1.15}
-.pdfcap .mass{margin-top:5px;padding:0;background:none;border:none;line-height:1.15}
-.pdfcap .mass .mt{font-size:16px;gap:5px;margin-bottom:1px}
-.pdfcap .mass .mttl{font-size:15px;margin-bottom:1px;line-height:1.15}
-.pdfcap .mass .time{font-size:16px}
-.pdfcap .clbl{width:20px;height:20px;font-size:12px}
-.pdfcap .mass .who{font-size:24px;margin-top:1px;line-height:1.2}
-.pdfcap .mass .who.grid{column-gap:12px;row-gap:0}
-.pdfcap .mass .who.grid span{color:#111;font-weight:400;text-decoration:none;background:none;padding:0}
-.pdfcap .mass .who.grid .rolep{font-size:18px;margin-right:3px;font-weight:700;color:#555}
+/* PDF 캡처(A4 가로 출력)용. 화면 UI·이미지 저장에는 영향 없음(pdfcap은 PDF 캡처 때만 부여).
+   --n 은 이름 글자 크기로, fitPdfSheet()가 한 장에 들어가는 최대값을 찾아 넣는다. */
+.pdfcap .calsheet{display:flex;flex-direction:column}
+.pdfcap .csttl{flex:none;padding:5px 12px;margin-bottom:6px}
+.pdfcap .csttl .t{font-size:24px;line-height:1.25}
+.pdfcap .csttl .d{font-size:13px}
+.pdfcap .ctab th{font-size:17px;line-height:1.2;padding:3px 0}
+.pdfcap .ctab td{height:auto;padding:2px 4px 4px}
+.pdfcap .cdh{gap:5px}
+.pdfcap .cdbox{min-width:38px;height:18px;line-height:18px;font-size:15px}
+.pdfcap .csp{font-size:14px;line-height:18px;letter-spacing:-.5px}
+.pdfcap .ctab .mass{margin-top:2px;line-height:1.16}
+.pdfcap .ctab .rrow{align-items:baseline}
+.pdfcap .ctab .rlbl{width:calc(var(--n)*1.3);font-size:calc(var(--n)*.78);letter-spacing:-.5px}
+.pdfcap .ctab .mtime .rlbl{width:auto;margin-right:3px;font-size:calc(var(--n)*.8)}
+.pdfcap .ctab .mass .lc{font-size:calc(var(--n)*.74)}
+.pdfcap .ctab .nms>span{font-size:var(--n);font-weight:600}
+.pdfcap .ctab .nms>span.empty{font-weight:400}
+.pdfcap .ctab .nms .unas{font-size:calc(var(--n)*.8);font-weight:400}
 
 .manual-card{width:100%;max-width:520px;margin:0 auto}
 .manual-card-stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:240px;background:#eef1f6;border-radius:12px;overflow:hidden}
@@ -1248,7 +1251,7 @@ function fmtDateTime(ts){
   const p=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-const APP_VERSION='2026.12.28-manual1';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
+const APP_VERSION='2026.12.28-pdf1';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
 /* 브라우저·GitHub Pages가 옛 파일을 보여 주면 최신 파일을 받아 자동으로 다시 연다(한 번만) */
 (function autoUpdate(){
   try{
@@ -5684,9 +5687,29 @@ window.reshuffle=function(){
 };
 /* ===== 배정 현황 이미지/PDF 저장 ===== */
 // 현재 보고 있는 월의 배정 현황(제목 + 달력/목록)을 캡처할 임시 컨테이너를 만든다.
+const PDF_W=1148, PDF_H=800;   // A4 가로에서 여백 5mm를 뺀 287×200mm 비율(1mm=4px)
+/* 이름 글자를 A4 한 장에 들어가는 최대 크기로 맞추고, 남는 높이는 각 주에 나눠 채운다 */
+function fitPdfSheet(sheet){
+  const table=sheet.querySelector('.ctab');
+  const head=table.offsetTop-sheet.offsetTop;
+  const setN=n=>sheet.style.setProperty('--n',n+'px');
+  let n=24;                                   // 상한: 세 글자 이름 두 개가 한 칸에 나란히 들어가는 크기
+  setN(n);
+  while(n>9 && head+table.offsetHeight>PDF_H){ n-=0.25; setN(n); }
+  table.style.height=Math.max(PDF_H-head,table.offsetHeight)+'px';
+  // 네 글자 이상처럼 긴 이름만 옆 이름·칸 밖을 침범하지 않게 개별 축소
+  const range=document.createRange();
+  sheet.querySelectorAll('.nms>span').forEach(el=>{
+    range.selectNodeContents(el);
+    const box=el.getBoundingClientRect(), row=el.parentNode.getBoundingClientRect();
+    const alone=!el.nextElementSibling;       // 오른쪽에 이름이 없으면 칸 끝까지 사용
+    const room=(alone? row.right-box.left : box.width+2), need=range.getBoundingClientRect().width;
+    if(need>room) el.style.fontSize=(parseFloat(getComputedStyle(el).fontSize)*room/need)+'px';
+  });
+}
 async function captureSchedule(opts){
   opts=opts||{};
-  const wide = opts.wide===true;          // true: PDF(가로 넓게), false: 이미지(모바일용 좁게)
+  const wide = opts.wide===true;          // true: PDF(A4 가로에 꽉 차게), false: 이미지(화면과 같은 모양)
   const [y,m]=state.ym.split('-').map(Number);
   const mo=getMonth();
   // 현재 어떤 모드를 보고 있든 항상 '달력' 형태로 저장한다.
@@ -5695,14 +5718,16 @@ async function captureSchedule(opts){
   const view = document.getElementById('calView');
   const sheet = view.querySelector('.calsheet');
   if(!sheet) throw new Error('calendar not rendered');
-  const PAD = wide? 16 : 12;
+  const PAD = wide? 0 : 12;              // PDF 여백은 종이 쪽(5mm)에서 준다
+  const W = wide? PDF_W : CAL_W;
   const wrap=document.createElement('div');
   wrap.style.cssText='position:fixed;left:-99999px;top:0;background:#fff;box-sizing:border-box;padding:'
-    +PAD+'px;width:'+(CAL_W+PAD*2)+'px';
+    +PAD+'px;width:'+(W+PAD*2)+'px';
+  if(wide) wrap.className='pdfcap';
   // 화면용 축소(zoom/transform)를 풀고 설계폭 그대로 캡처 → 배율만 올려 선명하게
   const clone=sheet.cloneNode(true);
   clone.removeAttribute('id');
-  clone.style.transform='none'; clone.style.zoom='1'; clone.style.width=CAL_W+'px';
+  clone.style.transform='none'; clone.style.zoom='1'; clone.style.width=W+'px';
   clone.querySelectorAll('button,.addmass,.addrow,.delrow').forEach(el=>el.remove());
   clone.querySelectorAll('.today').forEach(el=>el.classList.remove('today'));
   /* 저장본은 배포용: 맞교환 표시(붉은 글씨)·경고·검색 강조 없이 모든 이름을 같은 모양으로 */
@@ -5713,6 +5738,7 @@ async function captureSchedule(opts){
   document.body.classList.remove('searching');
   document.body.appendChild(wrap);
   try{
+    if(wide) fitPdfSheet(clone);
     const canvas=await html2canvas(wrap,{scale: wide?3:2.5, backgroundColor:'#ffffff', useCORS:true});
     return canvas;
   } finally {
@@ -5764,7 +5790,7 @@ $('#pdfBtn').onclick=async ()=>{
     if(h>maxH){ h=maxH; w=h*canvas.width/canvas.height; }
     const x=(pw-w)/2;                       // 가로는 가운데
     const yPos = (h>=maxH) ? margin : (ph-h)/2;  // 꽉 차면 위 여백, 남으면 세로 가운데
-    pdf.addImage(img,'PNG',x,yPos,w,h);
+    pdf.addImage(img,'PNG',x,yPos,w,h,undefined,'FAST');   // FAST: 무손실 압축(파일 용량 절감)
     pdf.save(scheduleFileName('pdf'));
     toast('PDF를 저장했습니다');
   }catch(e){ console.warn(e); toast('PDF 저장에 실패했습니다'); }
