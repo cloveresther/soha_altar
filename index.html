@@ -326,7 +326,7 @@ body:not(.admin) .toolbar{flex-wrap:nowrap}
 .mass .who .chg.warnweek, .role .nm.chg.warnweek{color:var(--changed);background:#ffe7c2}
 
 /* ===== 배정표 달력: 엑셀 격자형(배포용 표와 동일한 모양) =====
-   980px 고정 설계폭으로 그린 뒤 화면폭에 맞춰 축소한다.
+   980px 고정 설계폭으로 그린 뒤 화면폭에 맞춰 축소·확대한다.
    래스터 이미지가 아니라 실제 글자이므로 확대해도 깨지지 않는다. */
 .calfit{width:100%;overflow-x:hidden}
 .calsheet{width:980px;transform-origin:top left;background:#fff;color:#111;
@@ -1251,7 +1251,7 @@ function fmtDateTime(ts){
   const p=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-const APP_VERSION='2026.12.28-pdf1';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
+const APP_VERSION='2026.12.28-cal1';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
 /* 브라우저·GitHub Pages가 옛 파일을 보여 주면 최신 파일을 받아 자동으로 다시 연다(한 번만) */
 (function autoUpdate(){
   try{
@@ -2330,7 +2330,7 @@ function renderSearchRes(y,m,mo){
   clr.addEventListener('click',()=>{ inp.value=''; state.search=''; try{localStorage.removeItem('asn_search');}catch(e){} renderSchedule(); inp.focus(); });
 })();
 /* ===== 달력(엑셀 격자형) =====
-   설계폭 CAL_W(980px)로 그린 뒤 fitCal()이 화면폭에 맞춰 축소한다.
+   설계폭 CAL_W(980px)로 그린 뒤 fitCal()이 화면폭에 맞춰 축소·확대한다.
    이미지가 아니라 실제 글자라 확대해도 깨지지 않는다. */
 const CAL_W=980;
 let _calFitBound=false,_calFitT=null;
@@ -2345,11 +2345,11 @@ function fitCal(){
   if(!box||!sheet) return;
   const avail=box.clientWidth||box.getBoundingClientRect().width;
   if(!avail) return;
-  const s=Math.min(1, avail/CAL_W);
+  const s=avail/CAL_W;   // 넓은 화면에서는 확대해 위쪽 버튼 줄과 오른쪽 끝을 맞춘다
   sheet.style.zoom='';
   sheet.style.margin='0';
-  sheet.style.transform=(s<1?'scale('+s+')':'none');
-  box.style.height=Math.ceil(sheet.offsetHeight*s)+'px';
+  sheet.style.transform=(s!==1?'scale('+s+')':'none');
+  box.style.height=Math.ceil(sheet.getBoundingClientRect().height)+'px';
   if(!_calFitBound){
     _calFitBound=true;
     const re=()=>{ clearTimeout(_calFitT); _calFitT=setTimeout(fitCal,120); };
