@@ -168,6 +168,19 @@ header{position:sticky;top:0;z-index:30;background:rgba(244,245,247,.92);
 .lxn{display:inline-block;margin:2px 6px 2px 0;white-space:nowrap;border:1px solid #d0d7de;background:#fff;border-radius:6px;padding:2px 7px;font-size:13px;cursor:pointer;color:#222}
 .lxn:active{background:#eef4ff}
 .lxhint{font-size:12px;color:#3355cc;margin:0 0 6px}
+.lxman{display:flex;gap:6px;justify-content:flex-end;margin:-6px 0 8px}
+.lxman button{border:1px solid #c9d3e6;background:#f4f7fd;color:#2a4a8a;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.lxman button:active{background:#e3ebfa}
+.cnv{position:fixed;inset:0;z-index:80;background:rgba(10,14,25,.92);display:none;flex-direction:column;align-items:center;justify-content:center;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.cnv.show{display:flex}
+.cnv .cnimg{max-width:min(94vw,560px);max-height:calc(100vh - 120px);max-height:calc(100dvh - 120px);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.4);object-fit:contain;-webkit-user-drag:none}
+.cnv .cnx{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,.15);color:#fff;font-size:20px;cursor:pointer}
+.cnv .cnar{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,255,255,.18);color:#fff;font-size:26px;line-height:1;cursor:pointer}
+.cnv .cnar:disabled{opacity:.2;cursor:default}
+.cnv .cnprev{left:10px}.cnv .cnnext{right:10px}
+.cnv .cnbar{margin-top:14px;display:flex;align-items:center;gap:6px;color:#fff;font-size:13px;font-weight:700}
+.cnv .cndot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35)}
+.cnv .cndot.on{background:#fff;width:18px;border-radius:4px}
 .lrsrc{text-align:center;background:#f8f9fa;border:1px solid #e9ecef;border-radius:12px;padding:10px;margin-bottom:12px}
 .lrwhen{font-size:12.5px;color:#b4456b;font-weight:700}
 .lrname{font-size:18px;font-weight:800;margin-top:2px}
@@ -772,6 +785,16 @@ body.searching .daycard:not(.shitday){opacity:.45}
 .pdfcap .mass .who.grid{column-gap:12px;row-gap:0}
 .pdfcap .mass .who.grid span{color:#111;font-weight:400;text-decoration:none;background:none;padding:0}
 .pdfcap .mass .who.grid .rolep{font-size:18px;margin-right:3px;font-weight:700;color:#555}
+
+.manual-card{width:100%;max-width:520px;margin:0 auto}
+.manual-card-stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:240px;background:#eef1f6;border-radius:12px;overflow:hidden}
+.manual-card-stage img{display:block;width:100%;max-height:min(62vh,640px);object-fit:contain;border-radius:12px;background:#eef1f6}
+.manual-card-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:38px;height:38px;border-radius:50%;border:none;background:rgba(31,39,51,.72);color:#fff;font-size:24px;line-height:1}
+.manual-card-arrow.prev{left:8px}.manual-card-arrow.next{right:8px}
+.manual-card-arrow:disabled{opacity:.25}
+.manual-card-bar{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;font-size:12px;font-weight:700;color:#667085}
+.manual-card-dot{width:7px;height:7px;border-radius:50%;background:#d0d5dd}
+.manual-card-dot.on{width:18px;border-radius:5px;background:#4f6df5}
 </style>
 </head>
 <body>
@@ -943,6 +966,13 @@ body.searching .daycard:not(.shitday){opacity:.45}
 
 <!-- generic sheet -->
 <div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
+<div class="cnv" id="cardNews" role="dialog" aria-modal="true" aria-label="봉사 매뉴얼">
+  <button class="cnx" onclick="closeCardNews()" aria-label="닫기">✕</button>
+  <button class="cnar cnprev" onclick="cardNewsGo(-1)" aria-label="이전">‹</button>
+  <img class="cnimg" id="cnImg" alt="">
+  <button class="cnar cnnext" onclick="cardNewsGo(1)" aria-label="다음">›</button>
+  <div class="cnbar" id="cnBar"></div>
+</div>
 <div class="toast" id="toast"></div>
 <div class="lastmod" id="lastMod">최종 수정 2026.06.24 17:35</div>
 
@@ -1218,7 +1248,7 @@ function fmtDateTime(ts){
   const p=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-const APP_VERSION='2026.12.27-note1';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
+const APP_VERSION='2026.12.28-manual1';   /* 배포할 때마다 바꾼다 — 화면 하단 '최종 수정' 옆에 표시 */
 /* 브라우저·GitHub Pages가 옛 파일을 보여 주면 최신 파일을 받아 자동으로 다시 연다(한 번만) */
 (function autoUpdate(){
   try{
@@ -3804,6 +3834,7 @@ window.openLaundry=function(yk){
   /* 엑셀처럼 세로로: 달마다 [월·일시] 머리줄 → 세탁 → 다림질 */
   const cellNames=(arr,yk,k)=>{ const items=(arr||[]).map((n,i)=>({n:(n||'').trim(),i})).filter(x=>x.n);
     return items.length?items.map(x=>`<button class="lxn" onclick="openLaundryReq('${yk}','${k}',${x.i})">${escAsn(x.n)}</button>`).join(''):'<span class="lx">-</span>'; };
+  h+=`<div class="lxman">${Object.keys(CARD_NEWS).map(k=>`<button onclick="openCardNews('${k}')">📖 ${CARD_NEWS[k].title}</button>`).join('')}</div>`;
   h+='<div class="lxhint">👆 이름을 누르면 변경 신청을 할 수 있어요</div><table class="lxt"><tbody>';
   months.forEach(yk=>{
     const r=(state.laundry&&state.laundry[yk])||{};
@@ -3824,6 +3855,45 @@ window.openLaundry=function(yk){
   if(pendAll.length) h+=`<div class="lxpendlist">승인 대기: `+pendAll.map(x=>escAsn(laundryReqDesc(x.r))).join(' / ')+`</div>`;
   openSheet('🧺 다림질봉사표', h);
 };
+/* ===== 봉사 매뉴얼 카드뉴스 (manual/<종류>/01.jpg … 순서대로) ===== */
+const CARD_NEWS={
+  wash:{title:'세탁법', dir:'manual/wash', n:7},
+  /* iron:{title:'다림질법', dir:'manual/iron', n:?}, ← 다림질편 이미지가 준비되면 추가 */
+};
+let _cn={k:null,i:0};
+window.openCardNews=function(k){
+  const c=CARD_NEWS[k]; if(!c) return;
+  _cn={k,i:0}; showCardNews();
+  $('#cardNews').classList.add('show');
+  for(let i=1;i<=c.n;i++){ const im=new Image(); im.src=`${c.dir}/${String(i).padStart(2,'0')}.jpg`; } /* 미리 받아 두기 */
+};
+window.closeCardNews=function(){ $('#cardNews').classList.remove('show'); _cn.k=null; };
+window.cardNewsGo=function(d){
+  const c=CARD_NEWS[_cn.k]; if(!c) return;
+  const ni=_cn.i+d; if(ni<0||ni>=c.n) return;
+  _cn.i=ni; showCardNews();
+};
+function showCardNews(){
+  const c=CARD_NEWS[_cn.k], i=_cn.i, img=$('#cnImg');
+  img.src=`${c.dir}/${String(i+1).padStart(2,'0')}.jpg`;
+  img.alt=`${c.title} ${i+1}/${c.n}`;
+  $('#cardNews .cnprev').disabled=i===0;
+  $('#cardNews .cnnext').disabled=i===c.n-1;
+  $('#cnBar').innerHTML=Array.from({length:c.n},(_,j)=>`<span class="cndot${j===i?' on':''}"></span>`).join('')+`<span style="margin-left:6px">${i+1} / ${c.n}</span>`;
+}
+(function(){
+  const el=$('#cardNews'); let sx=null, sy=0;
+  el.addEventListener('click',e=>{ if(e.target===el) closeCardNews(); });
+  el.addEventListener('touchstart',e=>{ sx=e.touches[0].clientX; sy=e.touches[0].clientY; },{passive:true});
+  el.addEventListener('touchend',e=>{
+    if(sx===null) return; const t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy; sx=null;
+    if(Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)) cardNewsGo(dx<0?1:-1);
+  });
+  document.addEventListener('keydown',e=>{
+    if(!el.classList.contains('show')) return;
+    if(e.key==='ArrowRight') cardNewsGo(1); else if(e.key==='ArrowLeft') cardNewsGo(-1); else if(e.key==='Escape') closeCardNews();
+  });
+})();
 /* ===== 세탁·다림질 변경/맞교환 신청 (어머니 이름 직접 입력 → 임원 승인 시 반영) ===== */
 function laundryPeople(yk){
   const rec=(state.laundry&&state.laundry[yk])||{};
@@ -5730,5 +5800,6 @@ render();
 updateLastMod();
 if(window.refreshNoticeBadge) refreshNoticeBadge();
 </script>
+<script src="./manual-card.js"></script>
 
 </body></html>
